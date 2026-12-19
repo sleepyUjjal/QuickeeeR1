@@ -88,6 +88,7 @@ export default function CheckoutPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
   const submitLockRef = useRef(false);
 
   const panelRef = useRef(null);
@@ -253,6 +254,7 @@ export default function CheckoutPage() {
     submitLockRef.current = true;
     setSubmitting(true);
     setSubmitError('');
+    setMobileSummaryOpen(false);
     setLastPaymentMethod(payMethod);
     if (payMethod === 'card' && selectedSavedCard) {
       setLastUsedCardId(selectedSavedCard.id);
@@ -903,12 +905,81 @@ export default function CheckoutPage() {
         </aside>
       </div>
 
+      {/* Mobile order summary sheet */}
+      {mobileSummaryOpen && (
+        <section
+          id="mobile-order-summary"
+          className={styles.mobileSummarySheet}
+          aria-label="Order summary"
+        >
+          <div className={styles.mobileSummaryHead}>
+            <strong>Order Summary ({checkoutSummary.itemCount})</strong>
+            <button
+              type="button"
+              className={styles.btnDangerLink}
+              onClick={() => setMobileSummaryOpen(false)}
+            >
+              Close
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+            {bag.map((item) => {
+              const p = productsById.get(item.productId);
+              if (!p) return null;
+              return (
+                <div
+                  key={`m-${item.productId}-${item.size}`}
+                  style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, fontWeight: 600 }}
+                >
+                  <span>
+                    {p.name} ({p.colourway}, {item.size}) × {item.qty}
+                  </span>
+                  <strong>{formatINR(p.price * item.qty)}</strong>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className={styles.summaryRow}>
+            <span>Total MRP</span>
+            <span>{formatINR(checkoutSummary.totalMrp)}</span>
+          </div>
+          <div className={styles.summaryRow}>
+            <span>Discounts</span>
+            <span style={{ color: 'var(--q-blue)' }}>−{formatINR(checkoutSummary.totalSavings)}</span>
+          </div>
+          <div className={styles.summaryRow}>
+            <span>Delivery Fee</span>
+            <span>{checkoutSummary.deliveryFee === 0 ? 'FREE' : formatINR(checkoutSummary.deliveryFee)}</span>
+          </div>
+          {checkoutSummary.slotSurcharge > 0 && (
+            <div className={styles.summaryRow}>
+              <span>{checkoutSummary.slotTierLabel} delivery</span>
+              <span>{formatINR(checkoutSummary.slotSurcharge)}</span>
+            </div>
+          )}
+          <div className={`${styles.summaryRow} ${styles.summaryTotal}`}>
+            <span>Total Payable</span>
+            <span>{formatINR(checkoutSummary.amountPayable)}</span>
+          </div>
+        </section>
+      )}
+
       {/* Mobile sticky pay bar */}
       <div className={styles.mobilePayBar}>
-        <div className={styles.mobilePayInfo}>
-          <span>Total payable</span>
+        <button
+          type="button"
+          className={styles.mobilePayInfo}
+          onClick={() => setMobileSummaryOpen((v) => !v)}
+          aria-expanded={mobileSummaryOpen}
+          aria-controls="mobile-order-summary"
+        >
+          <span>
+            Total payable {mobileSummaryOpen ? '▾' : '▴'}
+          </span>
           <strong>{formatINR(checkoutSummary.amountPayable)}</strong>
-        </div>
+        </button>
         <button
           type="submit"
           form={PAY_FORM_ID}

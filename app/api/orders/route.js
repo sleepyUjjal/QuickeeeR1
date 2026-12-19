@@ -80,6 +80,13 @@ export async function POST(request) {
       })
       .filter(Boolean);
 
+    if (orderItems.length === 0) {
+      return NextResponse.json(
+        { success: false, error: 'One or more items in your bag are no longer available.' },
+        { status: 400 }
+      );
+    }
+
     const paymentMethodLabels = {
       upi: paymentDetails.upiApp
         ? `UPI (${paymentDetails.upiApp})`
