@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CATEGORIES, SIZES } from '@/data/products';
 import { useStore } from '@/context/StoreContext';
@@ -19,13 +19,18 @@ export default function CatalogueGrid() {
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [category, setCategory] = useState('All');
   const [sort, setSort] = useState('featured');
   const [search, setSearch] = useState('');
   const [newOnly, setNewOnly] = useState(false);
   const [under8k, setUnder8k] = useState(false);
+  const [wishlistOnly, setWishlistOnly] = useState(false);
   const [cardSizes, setCardSizes] = useState({});
+  const [mediaViews, setMediaViews] = useState({});
   const [addedId, setAddedId] = useState(null);
+  const touchRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -33,6 +38,7 @@ export default function CatalogueGrid() {
 
     async function loadProducts() {
       setLoading(true);
+      setError(false);
       try {
         const params = new URLSearchParams();
         if (category !== 'All') params.set('category', category);
@@ -44,6 +50,7 @@ export default function CatalogueGrid() {
         const res = await fetch(`/api/products?${params.toString()}`, {
           signal: controller.signal,
         });
+        if (!res.ok) throw new Error('Request failed');
         if (res.ok && active) {
           const data = await res.json();
           setProducts(data.products || []);
@@ -51,6 +58,7 @@ export default function CatalogueGrid() {
       } catch (err) {
         if (err.name !== 'AbortError' && active) {
           setProducts([]);
+          setError(true);
         }
       } finally {
         if (active) setLoading(false);
@@ -63,7 +71,15 @@ export default function CatalogueGrid() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [category, sort, search, newOnly, under8k]);
+  }, [category, sort, search, newOnly, under8k, reloadKey]);
+
+  const visibleProducts = useMemo(
+    () =>
+      wishlistOnly
+        ? products.filter((product) => wishlist.includes(product.id))
+        : products,
+    [products, wishlistOnly, wishlist]
+  );
 
   const resetFilters = () => {
     setCategory('All');
@@ -71,6 +87,37 @@ export default function CatalogueGrid() {
     setSearch('');
     setNewOnly(false);
     setUnder8k(false);
+    setWishlistOnly(false);
+  };
+
+  const setMediaView = (productId, view) => {
+    setMediaViews((prev) => ({ ...prev, [productId]: view }));
+  };
+
+  const toggleMediaView = (productId) => {
+    setMediaViews((prev) => ({
+      ...prev,
+      [productId]: prev[productId] === 'detail' ? 'side' : 'detail',
+    }));
+  };
+
+  const handleTouchStart = (productId, event) => {
+    const touch = event.touches?.[0];
+    if (!touch) return;
+    touchRef.current = { productId, x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (productId, event) => {
+    const start = touchRef.current;
+    touchRef.current = null;
+    if (!start || start.productId !== productId) return;
+    const touch = event.changedTouches?.[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      toggleMediaView(productId);
+    }
   };
 
   const handleCardAdd = (product) => {
@@ -162,9 +209,19 @@ export default function CatalogueGrid() {
             type="button"
             className={styles.chip}
             data-active={under8k}
+            aria-pressed={under8k}
             onClick={() => setUnder8k((v) => !v)}
           >
             Under ₹8,000
+          </button>
+          <button
+            type="button"
+            className={styles.chip}
+            data-active={wishlistOnly}
+            aria-pressed={wishlistOnly}
+            onClick={() => setWishlistOnly((v) => !v)}
+          >
+            ♥ Wishlist{wishlist.length > 0 ? ` (${wishlist.length})` : ''}
           </button>
         </div>
       </div>
@@ -181,13 +238,35 @@ export default function CatalogueGrid() {
             </div>
           ))}
         </div>
-      ) : products.length === 0 ? (
-        <div className={`${styles.surfaceCard} ${styles.emptyState}`}>
+      ) : error ? (
+        <div className={`${styles.surfaceCard} ${styles.emptyState}`} role="alert">
           <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: 'var(--q-slate)' }}>
-            No sneakers match those filters
+            Couldn’t load the lineup
           </h3>
           <p style={{ margin: 0, fontSize: 14, color: 'var(--q-slate)', opacity: 0.75 }}>
-            Try clearing your search or switching back to All categories.
+            Check your connection and try loading the sneakers again.
+          </p>
+          <button
+            type="button"
+            className={styles.btnPrimary}
+            onClick={() => setReloadKey((k) => k + 1)}
+          >
+            Try again
+          </button>
+        </div>
+      ) : visibleProducts.length === 0 ? (
+        <div className={`${styles.surfaceCard} ${styles.emptyState}`}>
+          <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: 'var(--q-slate)' }}>
+            {wishlistOnly && wishlist.length === 0
+              ? 'Your wishlist is empty'
+              : wishlistOnly
+              ? 'No wishlisted sneakers match those filters'
+              : 'No sneakers match those filters'}
+          </h3>
+          <p style={{ margin: 0, fontSize: 14, color: 'var(--q-slate)', opacity: 0.75 }}>
+            {wishlistOnly && wishlist.length === 0
+              ? 'Tap the heart on any sneaker to save it here.'
+              : 'Try clearing your search or switching back to All categories.'}
           </p>
           <button type="button" className={styles.btnPrimary} onClick={resetFilters}>
             Reset all filters
@@ -195,14 +274,19 @@ export default function CatalogueGrid() {
         </div>
       ) : (
         <div className={styles.productGrid}>
-          {products.map((product) => {
+          {visibleProducts.map((product) => {
             const activeSize = cardSizes[product.id] || preferredSize || 'UK 8';
             const wished = hydrated && wishlist.includes(product.id);
             const justAdded = addedId === product.id;
+            const view = mediaViews[product.id] || 'side';
 
             return (
               <article key={product.id} className={`${styles.surfaceCard} ${styles.productCard}`}>
-                <div className={styles.cardMedia}>
+                <div
+                  className={styles.cardMedia}
+                  onTouchStart={(e) => handleTouchStart(product.id, e)}
+                  onTouchEnd={(e) => handleTouchEnd(product.id, e)}
+                >
                   <div className={styles.cardBadges}>
                     {product.isNew && <span className={styles.badgeNew}>NEW</span>}
                     <span className={styles.badgeCat}>{product.category}</span>
@@ -212,14 +296,38 @@ export default function CatalogueGrid() {
                     type="button"
                     className={styles.wishBtn}
                     data-active={wished}
+                    aria-pressed={wished}
                     aria-label={wished ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
                     onClick={() => toggleWishlist(product.id)}
                   >
                     {wished ? '♥' : '♡'}
                   </button>
 
-                  <div className={styles.cardMediaShoe}>
+                  <div className={styles.cardMediaShoe} data-view={view}>
                     <ShoeFit product={product} width={420} />
+                  </div>
+
+                  <div
+                    className={styles.mediaDots}
+                    role="group"
+                    aria-label={`Image views for ${product.name}`}
+                  >
+                    <button
+                      type="button"
+                      className={styles.mediaDot}
+                      data-active={view === 'side'}
+                      aria-label={`${product.name} full view`}
+                      aria-pressed={view === 'side'}
+                      onClick={() => setMediaView(product.id, 'side')}
+                    />
+                    <button
+                      type="button"
+                      className={styles.mediaDot}
+                      data-active={view === 'detail'}
+                      aria-label={`${product.name} close-up view`}
+                      aria-pressed={view === 'detail'}
+                      onClick={() => setMediaView(product.id, 'detail')}
+                    />
                   </div>
                 </div>
 

@@ -216,10 +216,55 @@
   place-items: center;
   padding: 18px;
   overflow: hidden;
+  touch-action: pan-y;
 }
 
 .cardMediaShoe {
   width: 82%;
+}
+
+.cardMediaShoe img {
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
+  will-change: transform;
+}
+
+.cardMediaShoe[data-view="detail"] img {
+  transform: scale(1.55);
+}
+
+@media (hover: hover) {
+  .cardMedia:hover .cardMediaShoe img {
+    transform: scale(1.08);
+  }
+  .cardMedia:hover .cardMediaShoe[data-view="detail"] img {
+    transform: scale(1.65);
+  }
+}
+
+.mediaDots {
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  z-index: 2;
+}
+
+.mediaDot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--q-slate) 26%, transparent);
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.mediaDot[data-active="true"] {
+  width: 18px;
+  background: var(--q-blue);
 }
 
 .cardBadges {

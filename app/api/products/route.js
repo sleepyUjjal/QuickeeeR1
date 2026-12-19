@@ -27,6 +27,7 @@ export async function GET(request) {
     list = list.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
+        p.brand.toLowerCase().includes(q) ||
         p.colourway.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
         p.tagline.toLowerCase().includes(q)
