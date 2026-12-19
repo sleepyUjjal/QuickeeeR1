@@ -457,3 +457,167 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Bag Screen Styles */
+.bagList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bagItem {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.bagThumb {
+  height: 100px;
+  border-radius: 14px;
+  background: #f4f5f8;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+}
+
+.bagThumbShoe {
+  width: 88%;
+}
+
+.bagItemTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.bagVariantRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 12px;
+  align-items: center;
+}
+
+.inlineSelect {
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1.5px solid color-mix(in srgb, var(--q-mist) 55%, transparent);
+  background: #ffffff;
+  color: var(--q-slate);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bagItemBottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qtyStepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid color-mix(in srgb, var(--q-mist) 55%, transparent);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.qtyBtn {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--q-slate);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.qtyBtn:hover {
+  background: #f4f5f8;
+}
+
+.qtyVal {
+  min-width: 28px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--q-slate);
+}
+
+.deliveryBanner {
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deliveryTrack {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #eceef4;
+  overflow: hidden;
+}
+
+.deliveryFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--q-blue);
+  transition: width 0.4s ease;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--q-slate);
+  padding: 6px 0;
+}
+
+.summaryTotal {
+  border-top: 1.5px dashed color-mix(in srgb, var(--q-mist) 60%, transparent);
+  margin-top: 10px;
+  padding-top: 14px;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.savingsHighlight {
+  margin: 12px 0 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--q-blue) 10%, transparent);
+  color: var(--q-blue);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.couponBox {
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .bagItem {
+    grid-template-columns: 1fr;
+  }
+  .bagThumb {
+    height: 140px;
+  }
+}
