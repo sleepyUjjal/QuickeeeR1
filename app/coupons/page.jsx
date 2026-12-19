@@ -89,13 +89,33 @@ export default function CouponsPage() {
   };
 
   const handleCopy = async (code) => {
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(code);
-      setCopiedCode(code);
-      setTimeout(() => setCopiedCode((c) => (c === code ? null : c)), 1500);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+        copied = true;
+      }
     } catch {
-      // Clipboard fallback not needed
+      copied = false;
     }
+    if (!copied) {
+      try {
+        const field = document.createElement('textarea');
+        field.value = code;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(field);
+      } catch {
+        copied = false;
+      }
+    }
+    if (!copied) return;
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode((c) => (c === code ? null : c)), 1500);
   };
 
   const toggleTerms = (code) => {
@@ -211,6 +231,7 @@ export default function CouponsPage() {
                         type="button"
                         className={styles.btnDangerLink}
                         style={{ color: 'var(--q-slate)', padding: 0 }}
+                        aria-expanded={showTerms}
                         onClick={() => toggleTerms(coupon.code)}
                       >
                         {showTerms ? 'Hide terms ▲' : 'View terms ▼'}
@@ -308,6 +329,7 @@ export default function CouponsPage() {
                       type="button"
                       className={styles.btnDangerLink}
                       style={{ color: 'var(--q-slate)', padding: 0 }}
+                      aria-expanded={showTerms}
                       onClick={() => toggleTerms(coupon.code)}
                     >
                       {showTerms ? 'Hide terms ▲' : 'View terms ▼'}
