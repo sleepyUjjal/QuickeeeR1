@@ -727,3 +727,156 @@
   line-height: 1.5;
   color: color-mix(in srgb, var(--q-slate) 75%, transparent);
 }
+
+/* Checkout Screen Styles */
+.checkoutStack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.panelCard {
+  padding: 20px;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--q-slate);
+}
+
+.addressList {
+  display: grid;
+  gap: 10px;
+}
+
+.addressCard {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--q-mist) 55%, transparent);
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.addressCard[data-selected="true"] {
+  border-color: var(--q-blue);
+  background: color-mix(in srgb, var(--q-blue) 5%, #ffffff);
+}
+
+.addressTag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eceef4;
+  color: var(--q-slate);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fieldGroupFull {
+  grid-column: 1 / -1;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--q-slate);
+}
+
+.fieldInput {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid color-mix(in srgb, var(--q-mist) 55%, transparent);
+  background: #ffffff;
+  color: var(--q-slate);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fieldError {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--q-crimson);
+}
+
+.payTabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.payTab {
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--q-mist) 55%, transparent);
+  background: #ffffff;
+  color: var(--q-slate);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.18s ease;
+}
+
+.payTab[data-active="true"] {
+  background: var(--q-slate);
+  border-color: var(--q-slate);
+  color: #ffffff;
+}
+
+.payTab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.quickPickRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.brandBadge {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--q-blue);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+  .payTabs {
+    grid-template-columns: 1fr 1fr;
+  }
+}
