@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { PRODUCTS, SIZES } from '@/data/products';
+import { PRODUCTS, VARIANTS, SIZES } from '@/data/products';
 import { useStore } from '@/context/StoreContext';
 import { formatINR } from '@/lib/format';
 import { FREE_DELIVERY_THRESHOLD } from '@/lib/pricing';
@@ -23,7 +23,7 @@ export default function BagPage() {
     removeCoupon,
   } = useStore();
 
-  const productsById = new Map(PRODUCTS.map((p) => [p.id, p]));
+  const productsById = new Map(VARIANTS.map((p) => [p.id, p]));
   const bagRows = bag
     .map((item) => {
       const product = productsById.get(item.productId);
@@ -78,7 +78,7 @@ export default function BagPage() {
             Your bag is empty
           </h2>
           <p style={{ margin: 0, fontSize: 15, color: 'var(--q-slate)', opacity: 0.75 }}>
-            Explore our 12 Aero Drift colourways and pick your UK size to get started.
+            Explore our 12 Aero Drift models, pick a colourway and UK size to get started.
           </p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
             <Link href="/catalogue" className={styles.btnPrimary}>
@@ -131,6 +131,9 @@ export default function BagPage() {
                         <h2 style={{ margin: '2px 0 0', fontSize: 18, fontWeight: 800, color: 'var(--q-slate)' }}>
                           {product.name}
                         </h2>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--q-mist)' }}>
+                          {product.productName || product.name} · {product.colourway}
+                        </div>
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <div style={{ fontSize: 18, fontWeight: 900, color: 'var(--q-slate)' }}>
@@ -154,10 +157,14 @@ export default function BagPage() {
                             changeVariant(product.id, size, e.target.value, size)
                           }
                         >
-                          {PRODUCTS.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.colourway} ({p.name})
-                            </option>
+                          {PRODUCTS.map((group) => (
+                            <optgroup key={group.id} label={group.name}>
+                              {group.colourways.map((variant) => (
+                                <option key={variant.id} value={variant.id}>
+                                  {variant.colourway} · {variant.name}
+                                </option>
+                              ))}
+                            </optgroup>
                           ))}
                         </select>
                       </label>

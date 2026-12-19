@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { PRODUCTS, SIZES, DEFAULT_SHOE_INDEX } from '@/data/products';
+import { VARIANTS, SIZES, DEFAULT_SHOE_INDEX } from '@/data/products';
 import { applyTheme } from '@/data/themes';
 import { useStore } from '@/context/StoreContext';
 import { formatINR } from '@/lib/format';
@@ -40,7 +40,7 @@ export default function HeroStage({ onOpenCatalogue }) {
   const [displayIdx, setDisplayIdx] = useState(activeShoeIdx ?? DEFAULT_SHOE_INDEX);
   const displayIdxRef = useRef(activeShoeIdx ?? DEFAULT_SHOE_INDEX);
   const [giantWords, setGiantWords] = useState(() =>
-    splitWords((PRODUCTS[activeShoeIdx] || PRODUCTS[DEFAULT_SHOE_INDEX]).name)
+    splitWords((VARIANTS[activeShoeIdx] || VARIANTS[DEFAULT_SHOE_INDEX]).name)
   );
   const [gk, setGk] = useState(1);
   const [introDone, setIntroDone] = useState(false);
@@ -68,9 +68,10 @@ export default function HeroStage({ onOpenCatalogue }) {
   const interactedRef = useRef(false);
   const swipeStartRef = useRef(null);
 
-  const boxAr = useMemo(() => getMaxBoxAspect(PRODUCTS), []);
-  const currentProduct = PRODUCTS[displayIdx] || PRODUCTS[DEFAULT_SHOE_INDEX];
-  const isWishlisted = hydrated && wishlist.includes(currentProduct.id);
+  const boxAr = useMemo(() => getMaxBoxAspect(VARIANTS), []);
+  const currentProduct = VARIANTS[displayIdx] || VARIANTS[DEFAULT_SHOE_INDEX];
+  const wishlistId = currentProduct.productId || currentProduct.id;
+  const isWishlisted = hydrated && wishlist.includes(wishlistId);
 
   // Detect prefers-reduced-motion
   useEffect(() => {
@@ -147,7 +148,7 @@ export default function HeroStage({ onOpenCatalogue }) {
 
   const go = useCallback(
     (nextIdx, fromAutoplay = false) => {
-      const clamped = Math.max(0, Math.min(PRODUCTS.length - 1, nextIdx));
+      const clamped = Math.max(0, Math.min(VARIANTS.length - 1, nextIdx));
       const prevIdx = displayIdxRef.current;
       if (clamped === prevIdx) return;
 
@@ -159,7 +160,7 @@ export default function HeroStage({ onOpenCatalogue }) {
       }
 
       const dir = clamped > prevIdx ? 1 : -1;
-      const nextProduct = PRODUCTS[clamped];
+      const nextProduct = VARIANTS[clamped];
 
       displayIdxRef.current = clamped;
       applyTheme(nextProduct.colourway);
@@ -463,7 +464,7 @@ export default function HeroStage({ onOpenCatalogue }) {
   useEffect(() => {
     if (!introDone || reducedMotion || interactedRef.current) return;
     autoplayRef.current = setInterval(() => {
-      const next = (displayIdxRef.current + 1) % PRODUCTS.length;
+      const next = (displayIdxRef.current + 1) % VARIANTS.length;
       go(next, true);
     }, 4200);
     return () => {
@@ -563,12 +564,12 @@ export default function HeroStage({ onOpenCatalogue }) {
         handleAddToBag();
       } else if (e.key === 'y' || e.key === 'Y') {
         stopAutoplay();
-        toggleWishlist(currentProduct.id);
+        toggleWishlist(wishlistId);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentProduct.id, displayIdx, go, handleAddToBag, stopAutoplay, toggleWishlist]);
+  }, [currentProduct.id, wishlistId, displayIdx, go, handleAddToBag, stopAutoplay, toggleWishlist]);
 
   const itemCount = hydrated ? summary.itemCount : 0;
 
@@ -728,7 +729,7 @@ export default function HeroStage({ onOpenCatalogue }) {
           style={{ height: `calc(var(--sw) / ${boxAr.toFixed(4)})` }}
         >
           <div ref={shoeFloatRef} className={styles.shoeFloat}>
-            {PRODUCTS.map((p, idx) => (
+            {VARIANTS.map((p, idx) => (
               <div
                 key={p.id}
                 ref={(el) => {
@@ -746,7 +747,7 @@ export default function HeroStage({ onOpenCatalogue }) {
 
       {/* 12-Thumbnail Selector */}
       <HeroSelector
-        products={PRODUCTS}
+        products={VARIANTS}
         activeIdx={displayIdx}
         onSelect={(idx) => go(idx)}
         onStep={(delta) => go(displayIdx + delta)}
@@ -777,7 +778,7 @@ export default function HeroStage({ onOpenCatalogue }) {
           data-d="6"
           onClick={() => {
             stopAutoplay();
-            toggleWishlist(currentProduct.id);
+            toggleWishlist(wishlistId);
           }}
         >
           <span className={styles.keyCircle}>Y</span>

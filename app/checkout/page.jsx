@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { PRODUCTS } from '@/data/products';
+import { VARIANTS } from '@/data/products';
 import { useStore } from '@/context/StoreContext';
 import {
   detectCardBrand,
@@ -98,7 +98,7 @@ export default function CheckoutPage() {
   const savedCvvRef = useRef(null);
 
   const checkoutSummary = useMemo(
-    () => calculateBagSummary(bag, PRODUCTS, appliedCoupon, deliverySlotId),
+    () => calculateBagSummary(bag, VARIANTS, appliedCoupon, deliverySlotId),
     [bag, appliedCoupon, deliverySlotId]
   );
 
@@ -319,7 +319,7 @@ export default function CheckoutPage() {
     }
   };
 
-  const productsById = new Map(PRODUCTS.map((p) => [p.id, p]));
+  const productsById = new Map(VARIANTS.map((p) => [p.id, p]));
 
   if (!hydrated) {
     return (

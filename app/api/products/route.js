@@ -20,26 +20,28 @@ export async function GET(request) {
   }
 
   if (maxPrice > 0) {
-    list = list.filter((p) => p.price <= maxPrice);
+    list = list.filter((p) => p.minPrice <= maxPrice);
   }
 
   if (q) {
-    list = list.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q) ||
-        p.colourway.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.tagline.toLowerCase().includes(q)
-    );
+    list = list.filter((p) => {
+      const terms = [
+        p.name,
+        p.brand,
+        p.category,
+        p.tagline,
+        ...p.colourways.flatMap((v) => [v.name, v.colourway, v.tagline]),
+      ];
+      return terms.some((term) => String(term).toLowerCase().includes(q));
+    });
   }
 
   if (sort === 'price-asc') {
-    list.sort((a, b) => a.price - b.price);
+    list.sort((a, b) => a.minPrice - b.minPrice);
   } else if (sort === 'price-desc') {
-    list.sort((a, b) => b.price - a.price);
+    list.sort((a, b) => b.maxPrice - a.maxPrice);
   } else if (sort === 'discount-desc') {
-    list.sort((a, b) => b.discountPct - a.discountPct);
+    list.sort((a, b) => b.maxDiscountPct - a.maxDiscountPct);
   }
 
   return NextResponse.json({

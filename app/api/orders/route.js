@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { PRODUCTS } from '@/data/products';
+import { VARIANTS } from '@/data/products';
 import { COUPONS } from '@/data/coupons';
 import { calculateBagSummary, COD_MAX_AMOUNT } from '@/lib/pricing';
 import { formatINR } from '@/lib/format';
@@ -37,7 +37,7 @@ export async function POST(request) {
       ? COUPONS.find((c) => c.code.toUpperCase() === couponCode) || null
       : null;
 
-    const summary = calculateBagSummary(items, PRODUCTS, appliedCoupon, deliverySlotId);
+    const summary = calculateBagSummary(items, VARIANTS, appliedCoupon, deliverySlotId);
 
     if (paymentMethod === 'cod' && summary.amountPayable >= COD_MAX_AMOUNT) {
       return NextResponse.json(
@@ -63,7 +63,7 @@ export async function POST(request) {
       );
     }
 
-    const byId = new Map(PRODUCTS.map((p) => [p.id, p]));
+    const byId = new Map(VARIANTS.map((p) => [p.id, p]));
     const orderItems = items
       .map((item) => {
         const product = byId.get(item.productId);

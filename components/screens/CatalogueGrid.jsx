@@ -28,6 +28,7 @@ export default function CatalogueGrid() {
   const [under8k, setUnder8k] = useState(false);
   const [wishlistOnly, setWishlistOnly] = useState(false);
   const [cardSizes, setCardSizes] = useState({});
+  const [selectedVariants, setSelectedVariants] = useState({});
   const [mediaViews, setMediaViews] = useState({});
   const [addedId, setAddedId] = useState(null);
   const touchRef = useRef(null);
@@ -120,9 +121,9 @@ export default function CatalogueGrid() {
     }
   };
 
-  const handleCardAdd = (product) => {
+  const handleCardAdd = (product, variant) => {
     const chosenSize = cardSizes[product.id] || preferredSize || 'UK 8';
-    addToBag(product.id, chosenSize, 1);
+    addToBag(variant.id, chosenSize, 1);
     setAddedId(product.id);
     setTimeout(() => {
       setAddedId((cur) => (cur === product.id ? null : cur));
@@ -137,7 +138,7 @@ export default function CatalogueGrid() {
             Shop Aero Drift Lineup
           </h2>
           <p className={styles.pageSub}>
-            12 colourways · Pick your UK size right on the card for 1-click bag add.
+            12 sneaker models · Pick a colourway and UK size right on the card for 1-click bag add.
           </p>
         </div>
         <Link href="/bag" className={styles.btnSecondary}>
@@ -275,6 +276,10 @@ export default function CatalogueGrid() {
       ) : (
         <div className={styles.productGrid}>
           {visibleProducts.map((product) => {
+            const colourways = product.colourways || [];
+            const selectedVariantId = selectedVariants[product.id];
+            const variant =
+              colourways.find((cw) => cw.id === selectedVariantId) || colourways[0] || product;
             const activeSize = cardSizes[product.id] || preferredSize || 'UK 8';
             const wished = hydrated && wishlist.includes(product.id);
             const justAdded = addedId === product.id;
@@ -304,7 +309,7 @@ export default function CatalogueGrid() {
                   </button>
 
                   <div className={styles.cardMediaShoe} data-view={view}>
-                    <ShoeFit product={product} width={420} />
+                    <ShoeFit product={variant} width={420} />
                   </div>
 
                   <div
@@ -334,18 +339,46 @@ export default function CatalogueGrid() {
                 <div className={styles.cardBody}>
                   <div className={styles.cardTopMeta}>
                     <span>
-                      {product.brand} · #{product.number} {product.colourway}
+                      {product.brand} · #{variant.number} {variant.colourway}
                     </span>
                     <span>★ {product.rating}</span>
                   </div>
 
                   <h3 className={styles.cardTitle}>{product.name}</h3>
-                  <p className={styles.cardTagline}>{product.tagline}</p>
+                  <p className={styles.cardTagline}>{variant.tagline || product.tagline}</p>
+
+                  {colourways.length > 1 && (
+                    <div
+                      className={styles.colourwayRow}
+                      role="group"
+                      aria-label={`Colourways for ${product.name}`}
+                    >
+                      {colourways.map((cw) => (
+                        <button
+                          key={cw.id}
+                          type="button"
+                          className={styles.colourwayBtn}
+                          data-active={cw.id === variant.id}
+                          aria-pressed={cw.id === variant.id}
+                          aria-label={`${cw.colourway} colourway`}
+                          onClick={() => {
+                            setSelectedVariants((prev) => ({
+                              ...prev,
+                              [product.id]: cw.id,
+                            }));
+                            setMediaView(product.id, 'side');
+                          }}
+                        >
+                          {cw.colourway}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   <div className={styles.priceRow}>
-                    <span className={styles.priceNow}>{formatINR(product.price)}</span>
-                    <span className={styles.priceMrp}>{formatINR(product.mrp)}</span>
-                    <span className={styles.priceDisc}>{product.discountPct}% OFF</span>
+                    <span className={styles.priceNow}>{formatINR(variant.price)}</span>
+                    <span className={styles.priceMrp}>{formatINR(variant.mrp)}</span>
+                    <span className={styles.priceDisc}>{variant.discountPct}% OFF</span>
                   </div>
 
                   <div className={styles.sizePills} role="group" aria-label={`UK sizes for ${product.name}`}>
@@ -369,7 +402,7 @@ export default function CatalogueGrid() {
                       type="button"
                       className={styles.btnPrimary}
                       style={{ flex: 1 }}
-                      onClick={() => handleCardAdd(product)}
+                      onClick={() => handleCardAdd(product, variant)}
                     >
                       {justAdded ? `Added (${activeSize}) ✓` : `Add · ${activeSize}`}
                     </button>

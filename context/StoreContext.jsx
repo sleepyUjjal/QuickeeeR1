@@ -8,7 +8,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { PRODUCTS, DEFAULT_SHOE_INDEX } from '@/data/products';
+import { VARIANTS, DEFAULT_SHOE_INDEX } from '@/data/products';
 import { COUPONS } from '@/data/coupons';
 import { DEFAULT_THEME_NAME, applyTheme } from '@/data/themes';
 import { calculateBagSummary } from '@/lib/pricing';
@@ -161,7 +161,7 @@ export function StoreProvider({ children }) {
   }, [appliedCouponCode]);
 
   const summary = useMemo(
-    () => calculateBagSummary(bag, PRODUCTS, appliedCoupon),
+    () => calculateBagSummary(bag, VARIANTS, appliedCoupon),
     [bag, appliedCoupon]
   );
 
@@ -249,7 +249,9 @@ export function StoreProvider({ children }) {
 
   const moveToWishlist = useCallback(
     (productId, size) => {
-      setWishlist((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
+      const variant = VARIANTS.find((v) => v.id === productId);
+      const wishlistId = variant?.productId || productId;
+      setWishlist((prev) => (prev.includes(wishlistId) ? prev : [...prev, wishlistId]));
       removeFromBag(productId, size);
     },
     [removeFromBag]
@@ -280,7 +282,7 @@ export function StoreProvider({ children }) {
     hydrated,
     activeShoeIdx,
     setActiveShoeIdx,
-    activeProduct: PRODUCTS[activeShoeIdx] || PRODUCTS[DEFAULT_SHOE_INDEX],
+    activeProduct: VARIANTS[activeShoeIdx] || VARIANTS[DEFAULT_SHOE_INDEX],
     bag,
     lastRemoved,
     wishlist,
