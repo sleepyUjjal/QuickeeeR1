@@ -15,7 +15,13 @@ import {
   isValidExpiry,
   isValidUpiId,
 } from '@/lib/format';
-import { COD_MAX_AMOUNT } from '@/lib/pricing';
+import { COD_MAX_AMOUNT, calculateBagSummary } from '@/lib/pricing';
+import {
+  DEFAULT_DELIVERY_SLOT_ID,
+  DELIVERY_SLOTS,
+  DELIVERY_TIERS,
+  getDeliverySlot,
+} from '@/lib/deliverySlots';
 import styles from '@/components/screens/screens.module.css';
 
 const UPI_APPS = ['Google Pay', 'PhonePe', 'Paytm'];
@@ -32,18 +38,23 @@ const ALL_BANKS = [
   'IDFC First Bank',
 ];
 
+const PAY_FORM_ID = 'checkout-payment-form';
+
 export default function CheckoutPage() {
   const router = useRouter();
   const {
     hydrated,
     bag,
-    summary,
+    appliedCoupon,
     savedAddresses,
     selectedAddressId,
     setSelectedAddressId,
     addAddress,
     lastPaymentMethod,
     setLastPaymentMethod,
+    savedCards,
+    lastUsedCardId,
+    setLastUsedCardId,
     setLastOrder,
     clearBagAfterOrder,
   } = useStore();
@@ -60,10 +71,14 @@ export default function CheckoutPage() {
   });
   const [addrError, setAddrError] = useState('');
 
+  const [deliverySlotId, setDeliverySlotId] = useState(DEFAULT_DELIVERY_SLOT_ID);
+
   const [payMethod, setPayMethod] = useState('upi');
   const [upiApp, setUpiApp] = useState('');
   const [upiId, setUpiId] = useState('');
 
+  const [selectedSavedCardId, setSelectedSavedCardId] = useState('');
+  const [savedCardCvv, setSavedCardCvv] = useState('');
   const [cardNumber, setCardNumber] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
@@ -75,18 +90,41 @@ export default function CheckoutPage() {
   const [submitError, setSubmitError] = useState('');
   const submitLockRef = useRef(false);
 
-  // Sync remembered payment method
+  const panelRef = useRef(null);
+  const cardNumberRef = useRef(null);
+  const cardExpiryRef = useRef(null);
+  const cardCvvRef = useRef(null);
+  const cardNameRef = useRef(null);
+  const savedCvvRef = useRef(null);
+
+  const checkoutSummary = useMemo(
+    () => calculateBagSummary(bag, PRODUCTS, appliedCoupon, deliverySlotId),
+    [bag, appliedCoupon, deliverySlotId]
+  );
+
+  const codAllowed = checkoutSummary.amountPayable < COD_MAX_AMOUNT;
+
+  // Remember the last used method on load
   useEffect(() => {
     if (hydrated && lastPaymentMethod) {
-      if (lastPaymentMethod === 'cod' && summary.amountPayable >= COD_MAX_AMOUNT) {
-        setPayMethod('upi');
-      } else {
-        setPayMethod(lastPaymentMethod);
-      }
+      setPayMethod(lastPaymentMethod);
     }
-  }, [hydrated, lastPaymentMethod, summary.amountPayable]);
+  }, [hydrated, lastPaymentMethod]);
 
-  const codAllowed = summary.amountPayable < COD_MAX_AMOUNT;
+  // Fall back to UPI if the current method becomes unavailable (e.g. COD over limit)
+  useEffect(() => {
+    if (hydrated && !codAllowed) {
+      setPayMethod((current) => (current === 'cod' ? 'upi' : current));
+    }
+  }, [hydrated, codAllowed]);
+
+  // Preselect the last used saved card
+  useEffect(() => {
+    if (hydrated && lastPaymentMethod === 'card' && lastUsedCardId) {
+      setSelectedSavedCardId(lastUsedCardId);
+    }
+  }, [hydrated, lastPaymentMethod, lastUsedCardId]);
+
   const cardBrand = detectCardBrand(cardNumber);
 
   const selectedAddress = useMemo(
@@ -94,12 +132,22 @@ export default function CheckoutPage() {
     [savedAddresses, selectedAddressId]
   );
 
+  const selectedSlot = getDeliverySlot(deliverySlotId) || DELIVERY_SLOTS[0];
+
+  const selectedSavedCard = useMemo(
+    () => savedCards.find((c) => c.id === selectedSavedCardId) || null,
+    [savedCards, selectedSavedCardId]
+  );
+
   const isPaymentValid = useMemo(() => {
-    if (!selectedAddress || summary.itemCount === 0) return false;
+    if (!selectedAddress || checkoutSummary.itemCount === 0) return false;
     if (payMethod === 'upi') {
       return Boolean(upiApp) || isValidUpiId(upiId);
     }
     if (payMethod === 'card') {
+      if (selectedSavedCard) {
+        return /^\d{3,4}$/.test(savedCardCvv);
+      }
       return (
         isValidCardNumber(cardNumber) &&
         isValidExpiry(cardExpiry) &&
@@ -116,10 +164,12 @@ export default function CheckoutPage() {
     return false;
   }, [
     selectedAddress,
-    summary.itemCount,
+    checkoutSummary.itemCount,
     payMethod,
     upiApp,
     upiId,
+    selectedSavedCard,
+    savedCardCvv,
     cardNumber,
     cardExpiry,
     cardCvv,
@@ -127,6 +177,55 @@ export default function CheckoutPage() {
     selectedBank,
     codAllowed,
   ]);
+
+  const attemptLabel = useMemo(() => {
+    if (payMethod === 'upi') {
+      return upiApp ? `UPI (${upiApp})` : `UPI (${upiId.trim() || 'Verified'})`;
+    }
+    if (payMethod === 'card') {
+      if (selectedSavedCard) {
+        return `${selectedSavedCard.brand} •••• ${selectedSavedCard.last4}`;
+      }
+      const digits = cardNumber.replace(/\D/g, '');
+      return `${cardBrand || 'Card'} •••• ${digits.slice(-4) || '4242'}`;
+    }
+    if (payMethod === 'netbanking') {
+      return `Net Banking (${selectedBank || 'Bank'})`;
+    }
+    return 'Cash on Delivery';
+  }, [payMethod, upiApp, upiId, selectedSavedCard, cardNumber, cardBrand, selectedBank]);
+
+  const focusActivePanel = () => {
+    setTimeout(() => {
+      const el = panelRef.current?.querySelector('input, select, button');
+      if (el && !el.disabled) el.focus();
+    }, 0);
+  };
+
+  const handleCardNumberChange = (e) => {
+    if (selectedSavedCardId) setSelectedSavedCardId('');
+    const formatted = formatCardNumber(e.target.value);
+    setCardNumber(formatted);
+    if (formatted.replace(/\D/g, '').length >= 16) {
+      requestAnimationFrame(() => cardExpiryRef.current?.focus());
+    }
+  };
+
+  const handleExpiryChange = (e) => {
+    const formatted = formatExpiry(e.target.value);
+    setCardExpiry(formatted);
+    if (formatted.length === 5 && isValidExpiry(formatted)) {
+      requestAnimationFrame(() => cardCvvRef.current?.focus());
+    }
+  };
+
+  const handleCvvChange = (e) => {
+    const value = e.target.value.replace(/\D/g, '').slice(0, 4);
+    setCardCvv(value);
+    if (value.length === 3) {
+      requestAnimationFrame(() => cardNameRef.current?.focus());
+    }
+  };
 
   const handleSaveAddress = (e) => {
     e.preventDefault();
@@ -155,16 +254,27 @@ export default function CheckoutPage() {
     setSubmitting(true);
     setSubmitError('');
     setLastPaymentMethod(payMethod);
+    if (payMethod === 'card' && selectedSavedCard) {
+      setLastUsedCardId(selectedSavedCard.id);
+    }
 
-    const digits = cardNumber.replace(/\D/g, '');
-    const paymentDetails =
-      payMethod === 'upi'
-        ? { upiApp, upiId: upiId.trim() }
-        : payMethod === 'card'
-        ? { brand: cardBrand || 'Card', last4: digits.slice(-4) }
-        : payMethod === 'netbanking'
-        ? { bank: selectedBank }
-        : {};
+    let paymentDetails = {};
+    if (payMethod === 'upi') {
+      paymentDetails = { upiApp, upiId: upiId.trim() };
+    } else if (payMethod === 'card') {
+      if (selectedSavedCard) {
+        paymentDetails = {
+          brand: selectedSavedCard.brand,
+          last4: selectedSavedCard.last4,
+          saved: true,
+        };
+      } else {
+        const digits = cardNumber.replace(/\D/g, '');
+        paymentDetails = { brand: cardBrand || 'Card', last4: digits.slice(-4) };
+      }
+    } else if (payMethod === 'netbanking') {
+      paymentDetails = { bank: selectedBank };
+    }
 
     try {
       const res = await fetch('/api/orders', {
@@ -175,7 +285,9 @@ export default function CheckoutPage() {
           address: selectedAddress,
           paymentMethod: payMethod,
           paymentDetails,
-          couponCode: summary.appliedCoupon?.code || null,
+          couponCode: checkoutSummary.appliedCoupon?.code || null,
+          deliverySlotId: selectedSlot.id,
+          deliverySlot: `${selectedSlot.label}, ${selectedSlot.note}`,
         }),
       });
       const data = await res.json();
@@ -184,8 +296,8 @@ export default function CheckoutPage() {
         setLastOrder({
           failed: true,
           error: data.error,
-          amountPayable: summary.amountPayable,
-          paymentMethodLabel: `UPI (${upiId.trim()})`,
+          amountPayable: checkoutSummary.amountPayable,
+          paymentMethodLabel: attemptLabel,
         });
         router.push('/success?status=failed');
         return;
@@ -238,7 +350,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className={styles.pageWrap}>
+    <div className={`${styles.pageWrap} ${styles.checkoutPage}`}>
       <div className={styles.sectionHeader}>
         <div>
           <h1 className={styles.pageTitle}>Checkout & Payment</h1>
@@ -264,12 +376,14 @@ export default function CheckoutPage() {
                 className={styles.btnSecondary}
                 style={{ padding: '6px 12px', fontSize: 12 }}
                 onClick={() => setShowNewAddr((v) => !v)}
+                aria-expanded={showNewAddr}
+                aria-controls="new-address-form"
               >
                 {showNewAddr ? 'Cancel' : '+ Add New Address'}
               </button>
             </div>
 
-            <div className={styles.addressList}>
+            <div className={styles.addressList} role="radiogroup" aria-label="Saved delivery addresses">
               {savedAddresses.map((addr) => {
                 const selected = addr.id === selectedAddress?.id;
                 return (
@@ -305,11 +419,18 @@ export default function CheckoutPage() {
             </div>
 
             {showNewAddr && (
-              <form onSubmit={handleSaveAddress} className={styles.formGrid}>
+              <form
+                id="new-address-form"
+                onSubmit={handleSaveAddress}
+                className={styles.formGrid}
+                noValidate
+              >
                 <div className={styles.fieldGroup}>
                   <label className={styles.fieldLabel} htmlFor="addr-name">Full Name</label>
                   <input
                     id="addr-name"
+                    name="name"
+                    autoComplete="name"
                     className={styles.fieldInput}
                     value={newAddr.name}
                     onChange={(e) => setNewAddr({ ...newAddr, name: e.target.value })}
@@ -320,6 +441,9 @@ export default function CheckoutPage() {
                   <label className={styles.fieldLabel} htmlFor="addr-phone">10-Digit Phone</label>
                   <input
                     id="addr-phone"
+                    name="tel"
+                    autoComplete="tel-national"
+                    inputMode="numeric"
                     className={styles.fieldInput}
                     value={newAddr.phone}
                     maxLength={10}
@@ -331,6 +455,8 @@ export default function CheckoutPage() {
                   <label className={styles.fieldLabel} htmlFor="addr-line1">Street / Flat / Area</label>
                   <input
                     id="addr-line1"
+                    name="address-line1"
+                    autoComplete="address-line1"
                     className={styles.fieldInput}
                     value={newAddr.line1}
                     onChange={(e) => setNewAddr({ ...newAddr, line1: e.target.value })}
@@ -341,6 +467,8 @@ export default function CheckoutPage() {
                   <label className={styles.fieldLabel} htmlFor="addr-city">City</label>
                   <input
                     id="addr-city"
+                    name="address-level2"
+                    autoComplete="address-level2"
                     className={styles.fieldInput}
                     value={newAddr.city}
                     onChange={(e) => setNewAddr({ ...newAddr, city: e.target.value })}
@@ -351,6 +479,9 @@ export default function CheckoutPage() {
                   <label className={styles.fieldLabel} htmlFor="addr-pin">6-Digit Pincode</label>
                   <input
                     id="addr-pin"
+                    name="postal-code"
+                    autoComplete="postal-code"
+                    inputMode="numeric"
                     className={styles.fieldInput}
                     value={newAddr.pincode}
                     maxLength={6}
@@ -359,7 +490,7 @@ export default function CheckoutPage() {
                   />
                 </div>
                 {addrError && (
-                  <div className={`${styles.fieldError} ${styles.fieldGroupFull}`}>
+                  <div className={`${styles.fieldError} ${styles.fieldGroupFull}`} role="alert">
                     {addrError}
                   </div>
                 )}
@@ -372,11 +503,54 @@ export default function CheckoutPage() {
             )}
           </section>
 
-          {/* 2. Payment Method */}
-          <section className={`${styles.surfaceCard} ${styles.panelCard}`} aria-labelledby="pay-heading">
+          {/* 2. Delivery Slot */}
+          <section className={`${styles.surfaceCard} ${styles.panelCard}`} aria-labelledby="slot-heading">
+            <div className={styles.panelHeader}>
+              <h2 id="slot-heading" className={styles.panelTitle}>
+                2. Delivery Slot
+              </h2>
+            </div>
+            <div className={styles.slotGrid} role="radiogroup" aria-label="Choose a delivery slot">
+              {DELIVERY_SLOTS.map((slot) => {
+                const tier = DELIVERY_TIERS[slot.tier];
+                const free = tier.surcharge === 0;
+                return (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={deliverySlotId === slot.id}
+                    className={styles.slotCard}
+                    data-active={deliverySlotId === slot.id}
+                    onClick={() => setDeliverySlotId(slot.id)}
+                  >
+                    <span className={styles.slotTop}>
+                      <strong>{slot.label}</strong>
+                      <span className={styles.slotPrice} data-free={free}>
+                        {free ? 'Original fee' : `+ ${formatINR(tier.surcharge)}`}
+                      </span>
+                    </span>
+                    <span className={styles.slotNote}>{slot.note}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 3. Payment Method */}
+          <form
+            id={PAY_FORM_ID}
+            className={`${styles.surfaceCard} ${styles.panelCard}`}
+            onSubmit={(e) => {
+              e.preventDefault();
+              handlePay();
+            }}
+            noValidate
+            aria-labelledby="pay-heading"
+          >
             <div className={styles.panelHeader}>
               <h2 id="pay-heading" className={styles.panelTitle}>
-                2. Payment Method
+                3. Payment Method
               </h2>
             </div>
 
@@ -389,13 +563,18 @@ export default function CheckoutPage() {
               ].map((tab) => (
                 <button
                   key={tab.id}
+                  id={`tab-${tab.id}`}
                   type="button"
                   role="tab"
                   aria-selected={payMethod === tab.id}
+                  aria-controls="payment-panel"
                   className={styles.payTab}
                   data-active={payMethod === tab.id}
                   disabled={tab.disabled}
-                  onClick={() => setPayMethod(tab.id)}
+                  onClick={() => {
+                    setPayMethod(tab.id);
+                    focusActivePanel();
+                  }}
                 >
                   {tab.label}
                 </button>
@@ -408,153 +587,252 @@ export default function CheckoutPage() {
               </p>
             )}
 
-            {/* UPI Panel */}
-            {payMethod === 'upi' && (
-              <div>
-                <div className={styles.quickPickRow}>
-                  {UPI_APPS.map((app) => (
-                    <button
-                      key={app}
-                      type="button"
-                      className={styles.chip}
-                      data-active={upiApp === app}
-                      onClick={() => {
-                        setUpiApp(app);
-                        setUpiId('');
-                      }}
-                    >
-                      {app}
-                    </button>
-                  ))}
-                </div>
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel} htmlFor="upi-id">
-                    Or enter UPI ID (tip: try <code>fail@upi</code> to test failure retry)
-                  </label>
-                  <input
-                    id="upi-id"
-                    className={styles.fieldInput}
-                    placeholder="yourname@okaxis"
-                    value={upiId}
-                    onChange={(e) => {
-                      setUpiId(e.target.value);
-                      if (e.target.value.trim()) setUpiApp('');
-                    }}
-                  />
-                  {upiId.trim() && !isValidUpiId(upiId) && (
-                    <span className={styles.fieldError}>
-                      Enter a valid UPI ID (e.g. name@bank).
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Card Panel */}
-            {payMethod === 'card' && (
-              <div className={styles.formGrid}>
-                <div className={`${styles.fieldGroup} ${styles.fieldGroupFull}`}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <label className={styles.fieldLabel} htmlFor="card-num">Card Number</label>
-                    {cardBrand && <span className={styles.brandBadge}>{cardBrand}</span>}
-                  </div>
-                  <input
-                    id="card-num"
-                    className={styles.fieldInput}
-                    inputMode="numeric"
-                    placeholder="4111 1111 1111 1111"
-                    value={cardNumber}
-                    onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                  />
-                </div>
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel} htmlFor="card-exp">Expiry (MM/YY)</label>
-                  <input
-                    id="card-exp"
-                    className={styles.fieldInput}
-                    inputMode="numeric"
-                    placeholder="08/28"
-                    value={cardExpiry}
-                    onChange={(e) => setCardExpiry(formatExpiry(e.target.value))}
-                  />
-                  {cardExpiry.length === 5 && !isValidExpiry(cardExpiry) && (
-                    <span className={styles.fieldError}>Enter a valid future MM/YY.</span>
-                  )}
-                </div>
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel} htmlFor="card-cvv">CVV</label>
-                  <input
-                    id="card-cvv"
-                    type="password"
-                    className={styles.fieldInput}
-                    inputMode="numeric"
-                    maxLength={4}
-                    placeholder="•••"
-                    value={cardCvv}
-                    onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  />
-                </div>
-                <div className={`${styles.fieldGroup} ${styles.fieldGroupFull}`}>
-                  <label className={styles.fieldLabel} htmlFor="card-name">Name on Card</label>
-                  <input
-                    id="card-name"
-                    className={styles.fieldInput}
-                    placeholder="UJJALDEEP"
-                    value={cardName}
-                    onChange={(e) => setCardName(e.target.value)}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Net Banking Panel */}
-            {payMethod === 'netbanking' && (
-              <div>
-                <div className={styles.quickPickRow}>
-                  {QUICK_BANKS.map((bank) => (
-                    <button
-                      key={bank}
-                      type="button"
-                      className={styles.chip}
-                      data-active={selectedBank === bank}
-                      onClick={() => setSelectedBank(bank)}
-                    >
-                      {bank}
-                    </button>
-                  ))}
-                </div>
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel} htmlFor="bank-select">All Banks</label>
-                  <select
-                    id="bank-select"
-                    className={styles.fieldInput}
-                    value={selectedBank}
-                    onChange={(e) => setSelectedBank(e.target.value)}
-                  >
-                    <option value="">Select your bank...</option>
-                    {ALL_BANKS.map((bank) => (
-                      <option key={bank} value={bank}>
-                        {bank}
-                      </option>
+            <div
+              id="payment-panel"
+              ref={panelRef}
+              role="tabpanel"
+              aria-labelledby={`tab-${payMethod}`}
+            >
+              {/* UPI Panel */}
+              {payMethod === 'upi' && (
+                <div>
+                  <div className={styles.quickPickRow}>
+                    {UPI_APPS.map((app) => (
+                      <button
+                        key={app}
+                        type="button"
+                        className={styles.chip}
+                        data-active={upiApp === app}
+                        aria-pressed={upiApp === app}
+                        onClick={() => {
+                          setUpiApp(app);
+                          setUpiId('');
+                        }}
+                      >
+                        {app}
+                      </button>
                     ))}
-                  </select>
+                  </div>
+                  <div className={styles.fieldGroup}>
+                    <label className={styles.fieldLabel} htmlFor="upi-id">
+                      Or enter UPI ID (tip: try <code>fail@upi</code> to test failure retry)
+                    </label>
+                    <input
+                      id="upi-id"
+                      name="upi-id"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      className={styles.fieldInput}
+                      placeholder="yourname@okaxis"
+                      value={upiId}
+                      aria-invalid={Boolean(upiId.trim() && !isValidUpiId(upiId))}
+                      aria-describedby={upiId.trim() && !isValidUpiId(upiId) ? 'upi-error' : undefined}
+                      onChange={(e) => {
+                        setUpiId(e.target.value);
+                        if (e.target.value.trim()) setUpiApp('');
+                      }}
+                    />
+                    {upiId.trim() && !isValidUpiId(upiId) && (
+                      <span id="upi-error" className={styles.fieldError} role="alert">
+                        Enter a valid UPI ID (e.g. name@bank).
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* COD Panel */}
-            {payMethod === 'cod' && (
-              <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--q-slate)' }}>
-                Pay {formatINR(summary.amountPayable)} via cash or UPI QR at your doorstep when your sneakers arrive.
-              </p>
-            )}
-          </section>
+              {/* Card Panel */}
+              {payMethod === 'card' && (
+                <div>
+                  {savedCards.length > 0 && (
+                    <div className={styles.fieldGroup}>
+                      <span className={styles.fieldLabel}>Saved cards</span>
+                      <div className={styles.savedCardRow}>
+                        {savedCards.map((card) => {
+                          const active = selectedSavedCardId === card.id;
+                          return (
+                            <button
+                              key={card.id}
+                              type="button"
+                              className={styles.savedCard}
+                              data-active={active}
+                              aria-pressed={active}
+                              onClick={() => {
+                                setSelectedSavedCardId(card.id);
+                                setSavedCardCvv('');
+                                setCardNumber('');
+                                setCardExpiry('');
+                                setCardCvv('');
+                                setCardName('');
+                                requestAnimationFrame(() => savedCvvRef.current?.focus());
+                              }}
+                            >
+                              <span className={styles.brandBadge}>{card.brand}</span>
+                              <strong>•••• {card.last4}</strong>
+                              <span>Exp {card.expiry}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedSavedCard && (
+                    <div className={`${styles.fieldGroup} ${styles.savedCvvGroup}`}>
+                      <label className={styles.fieldLabel} htmlFor="saved-card-cvv">
+                        CVV for {selectedSavedCard.brand} •••• {selectedSavedCard.last4}
+                      </label>
+                      <input
+                        id="saved-card-cvv"
+                        ref={savedCvvRef}
+                        type="password"
+                        name="saved-card-cvv"
+                        autoComplete="cc-csc"
+                        inputMode="numeric"
+                        maxLength={4}
+                        className={styles.fieldInput}
+                        placeholder="•••"
+                        value={savedCardCvv}
+                        aria-invalid={Boolean(savedCardCvv && savedCardCvv.length < 3)}
+                        aria-describedby={savedCardCvv && savedCardCvv.length < 3 ? 'saved-cvv-error' : undefined}
+                        onChange={(e) => setSavedCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      />
+                      {savedCardCvv && savedCardCvv.length < 3 && (
+                        <span id="saved-cvv-error" className={styles.fieldError} role="alert">
+                          Enter the 3–4 digit CVV to confirm this card.
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className={styles.savedDivider}>
+                    {savedCards.length > 0 ? 'Or use a new card' : 'Card details'}
+                  </div>
+
+                  <div className={styles.formGrid}>
+                    <div className={`${styles.fieldGroup} ${styles.fieldGroupFull}`}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <label className={styles.fieldLabel} htmlFor="card-num">Card Number</label>
+                        {cardBrand && <span className={styles.brandBadge}>{cardBrand}</span>}
+                      </div>
+                      <input
+                        id="card-num"
+                        ref={cardNumberRef}
+                        name="cc-number"
+                        autoComplete="cc-number"
+                        inputMode="numeric"
+                        className={styles.fieldInput}
+                        placeholder="4111 1111 1111 1111"
+                        value={cardNumber}
+                        onChange={handleCardNumberChange}
+                      />
+                    </div>
+                    <div className={styles.fieldGroup}>
+                      <label className={styles.fieldLabel} htmlFor="card-exp">Expiry (MM/YY)</label>
+                      <input
+                        id="card-exp"
+                        ref={cardExpiryRef}
+                        name="cc-exp"
+                        autoComplete="cc-exp"
+                        inputMode="numeric"
+                        className={styles.fieldInput}
+                        placeholder="08/28"
+                        value={cardExpiry}
+                        aria-invalid={Boolean(cardExpiry.length === 5 && !isValidExpiry(cardExpiry))}
+                        aria-describedby={cardExpiry.length === 5 && !isValidExpiry(cardExpiry) ? 'exp-error' : undefined}
+                        onChange={handleExpiryChange}
+                      />
+                      {cardExpiry.length === 5 && !isValidExpiry(cardExpiry) && (
+                        <span id="exp-error" className={styles.fieldError} role="alert">
+                          Enter a valid future MM/YY.
+                        </span>
+                      )}
+                    </div>
+                    <div className={styles.fieldGroup}>
+                      <label className={styles.fieldLabel} htmlFor="card-cvv">CVV</label>
+                      <input
+                        id="card-cvv"
+                        ref={cardCvvRef}
+                        name="cc-csc"
+                        type="password"
+                        autoComplete="cc-csc"
+                        className={styles.fieldInput}
+                        inputMode="numeric"
+                        maxLength={4}
+                        placeholder="•••"
+                        value={cardCvv}
+                        onChange={handleCvvChange}
+                      />
+                    </div>
+                    <div className={`${styles.fieldGroup} ${styles.fieldGroupFull}`}>
+                      <label className={styles.fieldLabel} htmlFor="card-name">Name on Card</label>
+                      <input
+                        id="card-name"
+                        ref={cardNameRef}
+                        name="cc-name"
+                        autoComplete="cc-name"
+                        className={styles.fieldInput}
+                        placeholder="UJJALDEEP"
+                        value={cardName}
+                        onChange={(e) => setCardName(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Net Banking Panel */}
+              {payMethod === 'netbanking' && (
+                <div>
+                  <div className={styles.quickPickRow}>
+                    {QUICK_BANKS.map((bank) => (
+                      <button
+                        key={bank}
+                        type="button"
+                        className={styles.chip}
+                        data-active={selectedBank === bank}
+                        aria-pressed={selectedBank === bank}
+                        onClick={() => setSelectedBank(bank)}
+                      >
+                        {bank}
+                      </button>
+                    ))}
+                  </div>
+                  <div className={styles.fieldGroup}>
+                    <label className={styles.fieldLabel} htmlFor="bank-select">All Banks</label>
+                    <select
+                      id="bank-select"
+                      name="bank"
+                      className={styles.fieldInput}
+                      value={selectedBank}
+                      onChange={(e) => setSelectedBank(e.target.value)}
+                    >
+                      <option value="">Select your bank...</option>
+                      {ALL_BANKS.map((bank) => (
+                        <option key={bank} value={bank}>
+                          {bank}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* COD Panel */}
+              {payMethod === 'cod' && (
+                <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--q-slate)' }}>
+                  Pay {formatINR(checkoutSummary.amountPayable)} via cash or UPI QR at your doorstep when your sneakers arrive.
+                </p>
+              )}
+            </div>
+          </form>
         </div>
 
         {/* Sticky Order Summary */}
         <aside className={`${styles.surfaceCard} ${styles.stickySummary}`} aria-label="Order summary">
           <h2 style={{ margin: '0 0 12px', fontSize: 18, fontWeight: 900, color: 'var(--q-slate)' }}>
-            Order Summary ({summary.itemCount})
+            Order Summary ({checkoutSummary.itemCount})
           </h2>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
@@ -577,19 +855,31 @@ export default function CheckoutPage() {
 
           <div className={styles.summaryRow}>
             <span>Total MRP</span>
-            <span>{formatINR(summary.totalMrp)}</span>
+            <span>{formatINR(checkoutSummary.totalMrp)}</span>
           </div>
           <div className={styles.summaryRow}>
             <span>Discounts</span>
-            <span style={{ color: 'var(--q-blue)' }}>−{formatINR(summary.totalSavings)}</span>
+            <span style={{ color: 'var(--q-blue)' }}>−{formatINR(checkoutSummary.totalSavings)}</span>
           </div>
           <div className={styles.summaryRow}>
             <span>Delivery Fee</span>
-            <span>{summary.deliveryFee === 0 ? 'FREE' : formatINR(summary.deliveryFee)}</span>
+            <span>{checkoutSummary.deliveryFee === 0 ? 'FREE' : formatINR(checkoutSummary.deliveryFee)}</span>
+          </div>
+          {checkoutSummary.slotSurcharge > 0 && (
+            <div className={styles.summaryRow}>
+              <span>{checkoutSummary.slotTierLabel} delivery</span>
+              <span>{formatINR(checkoutSummary.slotSurcharge)}</span>
+            </div>
+          )}
+          <div className={styles.summaryRow}>
+            <span>Delivery Slot</span>
+            <span style={{ fontWeight: 800 }}>
+              {selectedSlot.label} · {selectedSlot.note}
+            </span>
           </div>
           <div className={`${styles.summaryRow} ${styles.summaryTotal}`}>
             <span>Total Payable</span>
-            <span>{formatINR(summary.amountPayable)}</span>
+            <span>{formatINR(checkoutSummary.amountPayable)}</span>
           </div>
 
           {submitError && (
@@ -599,17 +889,35 @@ export default function CheckoutPage() {
           )}
 
           <button
-            type="button"
-            className={styles.btnPrimary}
+            type="submit"
+            form={PAY_FORM_ID}
+            className={`${styles.btnPrimary} ${styles.desktopPayBtn}`}
             style={{ width: '100%', marginTop: 12 }}
             disabled={!isPaymentValid || submitting}
-            onClick={handlePay}
+            aria-busy={submitting}
           >
             {submitting
               ? 'Processing payment...'
-              : `Pay ${formatINR(summary.amountPayable)}`}
+              : `Pay ${formatINR(checkoutSummary.amountPayable)}`}
           </button>
         </aside>
+      </div>
+
+      {/* Mobile sticky pay bar */}
+      <div className={styles.mobilePayBar}>
+        <div className={styles.mobilePayInfo}>
+          <span>Total payable</span>
+          <strong>{formatINR(checkoutSummary.amountPayable)}</strong>
+        </div>
+        <button
+          type="submit"
+          form={PAY_FORM_ID}
+          className={styles.btnPrimary}
+          disabled={!isPaymentValid || submitting}
+          aria-busy={submitting}
+        >
+          {submitting ? 'Processing…' : `Pay ${formatINR(checkoutSummary.amountPayable)}`}
+        </button>
       </div>
     </div>
   );

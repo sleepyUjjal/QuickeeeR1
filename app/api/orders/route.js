@@ -14,6 +14,10 @@ export async function POST(request) {
     const couponCode = body?.couponCode
       ? String(body.couponCode).trim().toUpperCase()
       : null;
+    const deliverySlot =
+      typeof body?.deliverySlot === 'string' ? body.deliverySlot.slice(0, 80) : null;
+    const deliverySlotId =
+      typeof body?.deliverySlotId === 'string' ? body.deliverySlotId : null;
 
     if (items.length === 0) {
       return NextResponse.json(
@@ -33,7 +37,7 @@ export async function POST(request) {
       ? COUPONS.find((c) => c.code.toUpperCase() === couponCode) || null
       : null;
 
-    const summary = calculateBagSummary(items, PRODUCTS, appliedCoupon);
+    const summary = calculateBagSummary(items, PRODUCTS, appliedCoupon, deliverySlotId);
 
     if (paymentMethod === 'cod' && summary.amountPayable >= COD_MAX_AMOUNT) {
       return NextResponse.json(
@@ -102,6 +106,7 @@ export async function POST(request) {
           month: 'short',
         }),
         paymentMethodLabel: paymentMethodLabels[paymentMethod] || 'Online Payment',
+        deliverySlot: deliverySlot || null,
         address,
         items: orderItems,
         summary,

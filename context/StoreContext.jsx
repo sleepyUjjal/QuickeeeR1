@@ -36,6 +36,12 @@ const DEFAULT_ADDRESSES = [
   },
 ];
 
+const SAVED_CARDS = [
+  { id: 'card-1', brand: 'Visa', last4: '4242', holder: 'UJJALDEEP', expiry: '08/28' },
+  { id: 'card-2', brand: 'Mastercard', last4: '8821', holder: 'UJJALDEEP', expiry: '11/27' },
+  { id: 'card-3', brand: 'RuPay', last4: '6034', holder: 'UJJALDEEP', expiry: '02/29' },
+];
+
 const StoreContext = createContext(null);
 
 export function StoreProvider({ children }) {
@@ -48,6 +54,7 @@ export function StoreProvider({ children }) {
   const [savedAddresses, setSavedAddresses] = useState(DEFAULT_ADDRESSES);
   const [selectedAddressId, setSelectedAddressId] = useState(DEFAULT_ADDRESSES[0].id);
   const [lastPaymentMethod, setLastPaymentMethod] = useState('upi');
+  const [lastUsedCardId, setLastUsedCardId] = useState(null);
   const [lastOrder, setLastOrder] = useState(null);
   const [preferredSize, setPreferredSize] = useState('UK 8');
 
@@ -75,6 +82,9 @@ export function StoreProvider({ children }) {
             }
             if (typeof s.lastPaymentMethod === 'string') {
               setLastPaymentMethod(s.lastPaymentMethod);
+            }
+            if (typeof s.lastUsedCardId === 'string') {
+              setLastUsedCardId(s.lastUsedCardId);
             }
             if (typeof s.preferredSize === 'string') {
               setPreferredSize(s.preferredSize);
@@ -121,6 +131,7 @@ export function StoreProvider({ children }) {
           selectedAddressId,
           customAddresses,
           lastPaymentMethod,
+          lastUsedCardId,
           preferredSize,
         }),
       }).catch(() => {});
@@ -138,6 +149,7 @@ export function StoreProvider({ children }) {
     savedAddresses,
     selectedAddressId,
     lastPaymentMethod,
+    lastUsedCardId,
     preferredSize,
   ]);
 
@@ -281,6 +293,9 @@ export function StoreProvider({ children }) {
     addAddress,
     lastPaymentMethod,
     setLastPaymentMethod,
+    savedCards: SAVED_CARDS,
+    lastUsedCardId,
+    setLastUsedCardId,
     lastOrder,
     setLastOrder,
     preferredSize,

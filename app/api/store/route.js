@@ -28,6 +28,8 @@ export async function PUT(request) {
         : [],
       lastPaymentMethod:
         typeof body?.lastPaymentMethod === 'string' ? body.lastPaymentMethod : 'upi',
+      lastUsedCardId:
+        typeof body?.lastUsedCardId === 'string' ? body.lastUsedCardId : null,
       preferredSize:
         typeof body?.preferredSize === 'string' ? body.preferredSize : 'UK 8',
     };

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/context/StoreContext';
 import { formatINR } from '@/lib/format';
+import { downloadReceiptPdf } from '@/lib/receiptPdf';
 import styles from '@/components/screens/screens.module.css';
 
 function formatTimestamp(value) {
@@ -20,6 +21,8 @@ export default function SuccessPage() {
   const { hydrated, lastOrder, clearBagAfterOrder } = useStore();
   const [failed, setFailed] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [receiptError, setReceiptError] = useState('');
 
   useEffect(() => {
     setMounted(true);
@@ -33,34 +36,17 @@ export default function SuccessPage() {
     [order?.items]
   );
 
-  const downloadReceipt = () => {
-    if (!order || failed) return;
-    const lines = [
-      'QUICKEEE — AERO DRIFT',
-      'ORDER RECEIPT',
-      '',
-      `Order ID: ${order.orderId}`,
-      `Placed: ${formatTimestamp(order.createdAt)}`,
-      `Payment: ${order.paymentMethodLabel}`,
-      `Estimated delivery: ${order.estimatedDelivery}`,
-      '',
-      'ITEMS',
-      ...(order.items || []).map(
-        (item) => `${item.name} / ${item.colourway} / ${item.size} × ${item.qty} — ${formatINR(item.price * item.qty)}`
-      ),
-      '',
-      `Total MRP: ${formatINR(summary?.totalMrp)}`,
-      `Savings: ${formatINR(summary?.totalSavings)}`,
-      `Delivery: ${summary?.deliveryFee ? formatINR(summary.deliveryFee) : 'FREE'}`,
-      `Amount paid: ${formatINR(summary?.amountPayable)}`,
-    ];
-    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `${order.orderId || 'quickeee-receipt'}.txt`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+  const downloadReceipt = async () => {
+    if (!order || failed || downloading) return;
+    setDownloading(true);
+    setReceiptError('');
+    try {
+      await downloadReceiptPdf(order);
+    } catch {
+      setReceiptError('Could not generate the receipt PDF. Please try again.');
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const continueShopping = () => {
@@ -142,7 +128,10 @@ export default function SuccessPage() {
 
         <div className={styles.deliveryBanner}>
           <span className={styles.deliveryDot} aria-hidden="true" />
-          <div><span>Estimated delivery</span><strong>{order.estimatedDelivery}</strong></div>
+          <div>
+            <span>{order.deliverySlot ? 'Delivery slot' : 'Estimated delivery'}</span>
+            <strong>{order.deliverySlot || order.estimatedDelivery}</strong>
+          </div>
         </div>
       </section>
 
@@ -170,12 +159,32 @@ export default function SuccessPage() {
           <div className={styles.summaryRow}><span>Total MRP</span><span>{formatINR(summary?.totalMrp)}</span></div>
           <div className={styles.summaryRow}><span>Savings</span><span className={styles.savingsValue}>−{formatINR(summary?.totalSavings)}</span></div>
           <div className={styles.summaryRow}><span>Delivery</span><span>{summary?.deliveryFee ? formatINR(summary.deliveryFee) : 'FREE'}</span></div>
+          {summary?.slotSurcharge > 0 && (
+            <div className={styles.summaryRow}>
+              <span>{summary.slotTierLabel || 'Slot'} delivery</span>
+              <span>{formatINR(summary.slotSurcharge)}</span>
+            </div>
+          )}
           <div className={`${styles.summaryRow} ${styles.summaryTotal}`}><span>Amount paid</span><span>{formatINR(summary?.amountPayable)}</span></div>
         </aside>
       </div>
 
+      {receiptError && (
+        <p className={styles.fieldError} role="alert" style={{ textAlign: 'center', marginTop: 16 }}>
+          {receiptError}
+        </p>
+      )}
+
       <div className={styles.resultActions}>
-        <button type="button" className={styles.btnSecondary} onClick={downloadReceipt}>↓ Download Receipt</button>
+        <button
+          type="button"
+          className={styles.btnSecondary}
+          onClick={downloadReceipt}
+          disabled={downloading}
+          aria-busy={downloading}
+        >
+          {downloading ? 'Preparing PDF…' : '↓ Download Receipt (PDF)'}
+        </button>
         <button type="button" className={styles.btnPrimary} onClick={continueShopping}>Continue shopping</button>
       </div>
     </div>
