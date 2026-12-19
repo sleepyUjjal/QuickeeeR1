@@ -1,0 +1,459 @@
+/* Shared Screen Container & Typography */
+.pageWrap {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: clamp(26px, 3.2vw, 38px);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  color: var(--q-slate);
+}
+
+.pageSub {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--q-slate) 76%, transparent);
+}
+
+.surfaceCard {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--q-mist) 42%, transparent);
+  border-radius: 20px;
+  box-shadow: 0 12px 32px rgba(69, 70, 85, 0.08);
+}
+
+/* Primary & Secondary Buttons */
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--q-blue);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease, opacity 0.2s ease;
+}
+
+.btnPrimary:hover:not(:disabled) {
+  background: #2f66eb;
+  transform: translateY(-1px);
+}
+
+.btnPrimary:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.btnSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--q-mist) 65%, transparent);
+  background: #ffffff;
+  color: var(--q-slate);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.btnSecondary:hover {
+  border-color: var(--q-blue);
+  color: var(--q-blue);
+}
+
+.btnDangerLink {
+  border: 0;
+  background: transparent;
+  padding: 4px 8px;
+  color: var(--q-crimson);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btnDangerLink:hover {
+  text-decoration: underline;
+}
+
+/* Catalogue Toolbar */
+.toolbar {
+  padding: 16px;
+  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.toolbarTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--q-mist);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  padding: 11px 14px 11px 40px;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--q-mist) 55%, transparent);
+  background: #ffffff;
+  color: var(--q-slate);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.searchInput::placeholder {
+  color: var(--q-mist);
+}
+
+.sortSelect {
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--q-mist) 55%, transparent);
+  background: #ffffff;
+  color: var(--q-slate);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--q-mist) 55%, transparent);
+  background: #ffffff;
+  color: var(--q-slate);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.chip[data-active="true"] {
+  background: var(--q-slate);
+  border-color: var(--q-slate);
+  color: #ffffff;
+}
+
+.chipAccent[data-active="true"] {
+  background: var(--q-rose);
+  border-color: var(--q-rose);
+  color: #ffffff;
+}
+
+/* Catalogue Grid */
+.productGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.productCard {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.productCard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 38px rgba(69, 70, 85, 0.12);
+}
+
+.cardMedia {
+  position: relative;
+  height: 200px;
+  border-radius: 14px;
+  background: #f4f5f8;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  overflow: hidden;
+}
+
+.cardMediaShoe {
+  width: 82%;
+}
+
+.cardBadges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  gap: 6px;
+  z-index: 2;
+}
+
+.badgeNew {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--q-rose);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.badgeCat {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--q-slate);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.wishBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: #ffffff;
+  color: var(--q-mist);
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(69, 70, 85, 0.12);
+  z-index: 2;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.wishBtn[data-active="true"] {
+  color: var(--q-rose);
+}
+
+.wishBtn:hover {
+  transform: scale(1.1);
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding-top: 14px;
+}
+
+.cardTopMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--q-slate) 65%, transparent);
+}
+
+.cardTitle {
+  margin: 4px 0 2px;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--q-slate);
+  letter-spacing: -0.015em;
+}
+
+.cardTagline {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--q-slate) 72%, transparent);
+}
+
+.priceRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.priceNow {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--q-slate);
+}
+
+.priceMrp {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--q-mist);
+  text-decoration: line-through;
+}
+
+.priceDisc {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--q-rose);
+}
+
+.sizePills {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.sizePillBtn {
+  padding: 6px 0;
+  border-radius: 8px;
+  border: 1.5px solid color-mix(in srgb, var(--q-mist) 50%, transparent);
+  background: #ffffff;
+  color: var(--q-slate);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sizePillBtn[data-active="true"] {
+  background: var(--q-slate);
+  border-color: var(--q-slate);
+  color: #ffffff;
+}
+
+.cardActions {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+}
+
+/* Skeleton Loader */
+.skeletonCard {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skelBlock {
+  border-radius: 12px;
+  background: linear-gradient(90deg, #eceef4 25%, #f6f7fb 50%, #eceef4 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite linear;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Empty State */
+.emptyState {
+  padding: 48px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Toast */
+.toastBar {
+  position: fixed;
+  bottom: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  background: var(--q-slate);
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 12px 28px rgba(69, 70, 85, 0.28);
+}
+
+.toastAction {
+  border: 0;
+  background: var(--q-blue);
+  color: #ffffff;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* 2-Column Layout for Bag & Checkout */
+.twoCol {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.95fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.stickySummary {
+  position: sticky;
+  top: 84px;
+  padding: 22px;
+}
+
+@media (max-width: 900px) {
+  .twoCol {
+    grid-template-columns: 1fr;
+  }
+  .stickySummary {
+    position: static;
+  }
+}
+
+@media (max-width: 480px) {
+  .pageWrap {
+    padding: 20px 14px 48px;
+  }
+  .productGrid {
+    grid-template-columns: 1fr;
+  }
+}

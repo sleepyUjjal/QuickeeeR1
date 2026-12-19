@@ -234,4 +234,4 @@ export const PRODUCTS = RAW_PRODUCTS.map((item) => ({
 
 export const CATEGORIES = ['All', 'Road', 'Tempo', 'Trail', 'Lifestyle'];
 
-export const DEFAULT_SHOE_INDEX = 5; // #06 Aero Drift (Ember)
+export const DEFAULT_SHOE_INDEX = 0; // #01 Polar Glide (Glacier)

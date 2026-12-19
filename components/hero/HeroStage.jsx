@@ -39,6 +39,7 @@ export default function HeroStage({ onOpenCatalogue }) {
   } = useStore();
 
   const [displayIdx, setDisplayIdx] = useState(activeShoeIdx ?? DEFAULT_SHOE_INDEX);
+  const displayIdxRef = useRef(activeShoeIdx ?? DEFAULT_SHOE_INDEX);
   const [giantWords, setGiantWords] = useState(() =>
     splitWords((PRODUCTS[activeShoeIdx] || PRODUCTS[DEFAULT_SHOE_INDEX]).name)
   );
@@ -148,7 +149,8 @@ export default function HeroStage({ onOpenCatalogue }) {
   const go = useCallback(
     (nextIdx, fromAutoplay = false) => {
       const clamped = Math.max(0, Math.min(PRODUCTS.length - 1, nextIdx));
-      if (clamped === displayIdx) return;
+      const prevIdx = displayIdxRef.current;
+      if (clamped === prevIdx) return;
 
       if (!fromAutoplay) stopAutoplay();
 
@@ -157,10 +159,10 @@ export default function HeroStage({ onOpenCatalogue }) {
         return;
       }
 
-      const prevIdx = displayIdx;
       const dir = clamped > prevIdx ? 1 : -1;
       const nextProduct = PRODUCTS[clamped];
 
+      displayIdxRef.current = clamped;
       applyTheme(nextProduct.colourway);
       setActiveShoeIdx(clamped);
 
@@ -176,8 +178,13 @@ export default function HeroStage({ onOpenCatalogue }) {
       const oldLayer = shoeLayerRefs.current[prevIdx];
       const newLayer = shoeLayerRefs.current[clamped];
 
+      // Cancel any leftover WAAPI fill animations on both layers
+      oldLayer?.getAnimations?.().forEach((a) => a.cancel());
+      newLayer?.getAnimations?.().forEach((a) => a.cancel());
+
       if (oldLayer && oldLayer.animate) {
-        oldLayer.animate(
+        oldLayer.style.opacity = '1';
+        const outAnim = oldLayer.animate(
           [
             { transform: 'translateX(0%) rotate(0deg)', opacity: 1 },
             {
@@ -187,11 +194,16 @@ export default function HeroStage({ onOpenCatalogue }) {
           ],
           { duration: 380, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'forwards' }
         );
+        outAnim.onfinish = () => {
+          oldLayer.style.opacity = '0';
+          oldLayer.style.transform = '';
+          outAnim.cancel();
+        };
       }
 
       if (newLayer && newLayer.animate) {
-        newLayer.style.opacity = '1';
-        newLayer.animate(
+        newLayer.style.opacity = '0';
+        const inAnim = newLayer.animate(
           [
             {
               transform: `translateX(${dir * 34}%) rotate(${dir * 7}deg)`,
@@ -203,9 +215,14 @@ export default function HeroStage({ onOpenCatalogue }) {
             duration: 820,
             delay: 380,
             easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            fill: 'forwards',
+            fill: 'both',
           }
         );
+        inAnim.onfinish = () => {
+          newLayer.style.opacity = '1';
+          newLayer.style.transform = '';
+          inAnim.cancel();
+        };
       }
 
       // Shadow dip
@@ -215,6 +232,9 @@ export default function HeroStage({ onOpenCatalogue }) {
           { duration: 1100, easing: 'ease-in-out' }
         );
       }
+
+      // Update selector & active index immediately so pill glides right away
+      setDisplayIdx(clamped);
 
       // Text slides
       slideTextSwap(nameMaskRef.current, nextProduct.name, reducedMotion);
@@ -245,7 +265,6 @@ export default function HeroStage({ onOpenCatalogue }) {
 
       setTimeout(() => {
         if (swapTokenRef.current !== token) return;
-        setDisplayIdx(clamped);
         setGiantWords(splitWords(nextProduct.name));
 
         requestAnimationFrame(() => {
@@ -278,7 +297,7 @@ export default function HeroStage({ onOpenCatalogue }) {
         }
       }, 1220);
     },
-    [displayIdx, reducedMotion, setActiveShoeIdx, stopAutoplay]
+    [reducedMotion, setActiveShoeIdx, stopAutoplay]
   );
 
   // Load intro WAAPI timeline
@@ -445,11 +464,8 @@ export default function HeroStage({ onOpenCatalogue }) {
   useEffect(() => {
     if (!introDone || reducedMotion || interactedRef.current) return;
     autoplayRef.current = setInterval(() => {
-      setDisplayIdx((cur) => {
-        const next = (cur + 1) % PRODUCTS.length;
-        go(next, true);
-        return cur;
-      });
+      const next = (displayIdxRef.current + 1) % PRODUCTS.length;
+      go(next, true);
     }, 4200);
     return () => {
       if (autoplayRef.current) clearInterval(autoplayRef.current);
