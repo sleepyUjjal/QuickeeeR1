@@ -1,0 +1,309 @@
+'use client';
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { PRODUCTS, DEFAULT_SHOE_INDEX } from '@/data/products';
+import { COUPONS } from '@/data/coupons';
+import { DEFAULT_THEME_NAME, applyTheme } from '@/data/themes';
+import { calculateBagSummary } from '@/lib/pricing';
+
+const DEFAULT_ADDRESSES = [
+  {
+    id: 'addr-1',
+    name: 'Ujjaldeep',
+    phone: '9876543210',
+    line1: '42, 12th Main Road, Indiranagar',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    pincode: '560038',
+    tag: 'Home',
+  },
+  {
+    id: 'addr-2',
+    name: 'Ujjaldeep (Work)',
+    phone: '9876543210',
+    line1: '9th Floor, Orion Tech Park, HSR Layout',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    pincode: '560102',
+    tag: 'Work',
+  },
+];
+
+const StoreContext = createContext(null);
+
+export function StoreProvider({ children }) {
+  const [hydrated, setHydrated] = useState(false);
+  const [activeShoeIdx, setActiveShoeIdx] = useState(DEFAULT_SHOE_INDEX);
+  const [bag, setBag] = useState([]);
+  const [lastRemoved, setLastRemoved] = useState(null);
+  const [wishlist, setWishlist] = useState([]);
+  const [appliedCouponCode, setAppliedCouponCode] = useState(null);
+  const [savedAddresses, setSavedAddresses] = useState(DEFAULT_ADDRESSES);
+  const [selectedAddressId, setSelectedAddressId] = useState(DEFAULT_ADDRESSES[0].id);
+  const [lastPaymentMethod, setLastPaymentMethod] = useState('upi');
+  const [lastOrder, setLastOrder] = useState(null);
+  const [preferredSize, setPreferredSize] = useState('UK 8');
+
+  // Hydrate persisted state from signed HttpOnly cookie via /api/store
+  useEffect(() => {
+    let active = true;
+
+    async function hydrateFromServer() {
+      try {
+        const res = await fetch('/api/store', { cache: 'no-store' });
+        if (res.ok && active) {
+          const data = await res.json();
+          const s = data?.state;
+          if (s) {
+            if (Array.isArray(s.bag)) setBag(s.bag);
+            if (Array.isArray(s.wishlist)) setWishlist(s.wishlist);
+            if (typeof s.appliedCouponCode === 'string' || s.appliedCouponCode === null) {
+              setAppliedCouponCode(s.appliedCouponCode);
+            }
+            if (Array.isArray(s.customAddresses) && s.customAddresses.length > 0) {
+              setSavedAddresses([...s.customAddresses, ...DEFAULT_ADDRESSES]);
+            }
+            if (typeof s.selectedAddressId === 'string') {
+              setSelectedAddressId(s.selectedAddressId);
+            }
+            if (typeof s.lastPaymentMethod === 'string') {
+              setLastPaymentMethod(s.lastPaymentMethod);
+            }
+            if (typeof s.preferredSize === 'string') {
+              setPreferredSize(s.preferredSize);
+            }
+          }
+        }
+      } catch {
+        // Ignore network errors on initial hydration
+      } finally {
+        if (active) setHydrated(true);
+      }
+    }
+
+    // Ensure initial theme applies without transition flash
+    const root = document.documentElement;
+    root.classList.add('notr');
+    applyTheme(DEFAULT_THEME_NAME);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => root.classList.remove('notr'));
+    });
+
+    hydrateFromServer();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Persist to signed HttpOnly cookie via /api/store
+  useEffect(() => {
+    if (!hydrated) return;
+    const customAddresses = savedAddresses.filter(
+      (a) => !DEFAULT_ADDRESSES.some((d) => d.id === a.id)
+    );
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetch('/api/store', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          bag,
+          wishlist,
+          appliedCouponCode,
+          selectedAddressId,
+          customAddresses,
+          lastPaymentMethod,
+          preferredSize,
+        }),
+      }).catch(() => {});
+    }, 120);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    hydrated,
+    bag,
+    wishlist,
+    appliedCouponCode,
+    savedAddresses,
+    selectedAddressId,
+    lastPaymentMethod,
+    preferredSize,
+  ]);
+
+  const appliedCoupon = useMemo(() => {
+    if (!appliedCouponCode) return null;
+    return (
+      COUPONS.find((c) => c.code.toUpperCase() === appliedCouponCode.toUpperCase()) || null
+    );
+  }, [appliedCouponCode]);
+
+  const summary = useMemo(
+    () => calculateBagSummary(bag, PRODUCTS, appliedCoupon),
+    [bag, appliedCoupon]
+  );
+
+  const addToBag = useCallback((productId, size = 'UK 8', qty = 1) => {
+    setPreferredSize(size);
+    setLastRemoved(null);
+    setBag((prev) => {
+      const idx = prev.findIndex((i) => i.productId === productId && i.size === size);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], qty: Math.min(10, next[idx].qty + qty) };
+        return next;
+      }
+      return [...prev, { productId, size, qty }];
+    });
+  }, []);
+
+  const updateQty = useCallback((productId, size, delta) => {
+    setBag((prev) =>
+      prev
+        .map((item) => {
+          if (item.productId === productId && item.size === size) {
+            const nextQty = item.qty + delta;
+            return nextQty > 0 ? { ...item, qty: Math.min(10, nextQty) } : null;
+          }
+          return item;
+        })
+        .filter(Boolean)
+    );
+  }, []);
+
+  const changeVariant = useCallback((oldProductId, oldSize, newProductId, newSize) => {
+    setBag((prev) => {
+      const targetIdx = prev.findIndex(
+        (i) => i.productId === oldProductId && i.size === oldSize
+      );
+      if (targetIdx < 0) return prev;
+      const movingItem = prev[targetIdx];
+      const existingIdx = prev.findIndex(
+        (i, idx) =>
+          idx !== targetIdx && i.productId === newProductId && i.size === newSize
+      );
+      if (existingIdx >= 0) {
+        return prev
+          .map((item, idx) =>
+            idx === existingIdx
+              ? { ...item, qty: Math.min(10, item.qty + movingItem.qty) }
+              : item
+          )
+          .filter((_, idx) => idx !== targetIdx);
+      }
+      const next = [...prev];
+      next[targetIdx] = { ...movingItem, productId: newProductId, size: newSize };
+      return next;
+    });
+  }, []);
+
+  const removeFromBag = useCallback((productId, size) => {
+    setBag((prev) => {
+      const idx = prev.findIndex((i) => i.productId === productId && i.size === size);
+      if (idx < 0) return prev;
+      setLastRemoved({ item: prev[idx], index: idx });
+      return prev.filter((_, i) => i !== idx);
+    });
+  }, []);
+
+  const undoRemove = useCallback(() => {
+    if (!lastRemoved) return;
+    setBag((prev) => {
+      const next = [...prev];
+      const insertAt = Math.min(lastRemoved.index, next.length);
+      next.splice(insertAt, 0, lastRemoved.item);
+      return next;
+    });
+    setLastRemoved(null);
+  }, [lastRemoved]);
+
+  const toggleWishlist = useCallback((productId) => {
+    setWishlist((prev) =>
+      prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId]
+    );
+  }, []);
+
+  const moveToWishlist = useCallback(
+    (productId, size) => {
+      setWishlist((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
+      removeFromBag(productId, size);
+    },
+    [removeFromBag]
+  );
+
+  const applyCoupon = useCallback((code) => {
+    setAppliedCouponCode(code ? String(code).trim().toUpperCase() : null);
+  }, []);
+
+  const removeCoupon = useCallback(() => {
+    setAppliedCouponCode(null);
+  }, []);
+
+  const addAddress = useCallback((address) => {
+    const newAddr = { ...address, id: `addr-${Date.now()}` };
+    setSavedAddresses((prev) => [newAddr, ...prev]);
+    setSelectedAddressId(newAddr.id);
+    return newAddr;
+  }, []);
+
+  const clearBagAfterOrder = useCallback(() => {
+    setBag([]);
+    setAppliedCouponCode(null);
+    setLastRemoved(null);
+  }, []);
+
+  const value = {
+    hydrated,
+    activeShoeIdx,
+    setActiveShoeIdx,
+    activeProduct: PRODUCTS[activeShoeIdx] || PRODUCTS[DEFAULT_SHOE_INDEX],
+    bag,
+    lastRemoved,
+    wishlist,
+    appliedCouponCode,
+    appliedCoupon,
+    summary,
+    savedAddresses,
+    selectedAddressId,
+    setSelectedAddressId,
+    addAddress,
+    lastPaymentMethod,
+    setLastPaymentMethod,
+    lastOrder,
+    setLastOrder,
+    preferredSize,
+    setPreferredSize,
+    addToBag,
+    updateQty,
+    changeVariant,
+    removeFromBag,
+    undoRemove,
+    toggleWishlist,
+    moveToWishlist,
+    applyCoupon,
+    removeCoupon,
+    clearBagAfterOrder,
+  };
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext);
+  if (!ctx) {
+    throw new Error('useStore must be used inside StoreProvider');
+  }
+  return ctx;
+}

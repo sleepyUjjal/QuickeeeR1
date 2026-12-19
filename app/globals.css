@@ -108,6 +108,154 @@ button, input, select {
   outline-offset: 3px;
 }
 
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  background: color-mix(in srgb, #ffffff 82%, var(--bgB));
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--q-mist) 45%, transparent);
+}
+
+.site-header-inner {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.brand-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hdr-hex {
+  width: 42px;
+  height: 47px;
+  flex-shrink: 0;
+}
+
+.brand-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.brand-name {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--q-slate);
+}
+
+.brand-dot {
+  color: var(--q-rose);
+}
+
+.brand-pts {
+  font-size: 11px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--q-slate) 72%, transparent);
+}
+
+.gold-pill {
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--q-slate);
+  color: var(--q-blue);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--q-blue) 55%, transparent);
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-link {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--q-slate);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.nav-link:hover,
+.nav-link.is-active {
+  background: color-mix(in srgb, var(--q-blue) 12%, transparent);
+  color: var(--q-blue);
+}
+
+.nav-mini-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--q-rose);
+}
+
+.nav-bag-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--q-slate);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.nav-bag-btn:hover,
+.nav-bag-btn.is-active {
+  background: var(--q-blue);
+}
+
+.bag-count-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--q-rose);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+}
+
+.bag-count-badge[data-empty="true"] {
+  background: color-mix(in srgb, var(--q-mist) 45%, transparent);
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  .site-header-inner {
+    padding: 8px 14px;
+  }
+  .gold-pill,
+  .brand-pts,
+  .nav-hide-sm {
+    display: none;
+  }
+  .nav-link {
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+}
+
 .app-main {
   flex: 1 0 auto;
   width: 100%;

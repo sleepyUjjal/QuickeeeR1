@@ -1,4 +1,6 @@
 import './globals.css';
+import { StoreProvider } from '@/context/StoreContext';
+import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 
 export const metadata = {
@@ -35,8 +37,11 @@ export default function RootLayout({ children }) {
           </defs>
         </svg>
 
-        <main className="app-main">{children}</main>
-        <Footer />
+        <StoreProvider>
+          <Header />
+          <main className="app-main">{children}</main>
+          <Footer />
+        </StoreProvider>
       </body>
     </html>
   );
