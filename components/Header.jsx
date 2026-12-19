@@ -44,8 +44,8 @@ export default function Header() {
             Coupons
           </Link>
           <Link
-            href="/#catalogue"
-            className="nav-link nav-hide-sm"
+            href="/catalogue"
+            className={`nav-link nav-hide-sm ${pathname === '/catalogue' ? 'is-active' : ''}`}
           >
             Catalogue
             {wishCount > 0 && (

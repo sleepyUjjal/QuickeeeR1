@@ -13,7 +13,6 @@ import { applyTheme } from '@/data/themes';
 import { useStore } from '@/context/StoreContext';
 import { formatINR } from '@/lib/format';
 import { getMaxBoxAspect, getFitStyles, getShoeImageUrl } from '@/lib/imageFit';
-import { FREE_DELIVERY_THRESHOLD } from '@/lib/pricing';
 import HexBadge from '@/components/HexBadge';
 import ShoeFit from '@/components/ShoeFit';
 import HeroSelector from './HeroSelector';
@@ -571,8 +570,6 @@ export default function HeroStage({ onOpenCatalogue }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [currentProduct.id, displayIdx, go, handleAddToBag, stopAutoplay, toggleWishlist]);
 
-  const subtotal = hydrated ? summary.subtotal : 0;
-  const freePct = Math.min(100, Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100));
   const itemCount = hydrated ? summary.itemCount : 0;
 
   return (
@@ -761,42 +758,6 @@ export default function HeroStage({ onOpenCatalogue }) {
         {currentProduct.tagline}
       </p>
 
-      {/* Bottom-Center Free Shipping Progress (₹999 Rule) */}
-      <div className={`${styles.ship} ${styles.bc} ${styles.fadeTarget} px`} data-d="6">
-        <div className={styles.cubeHex} aria-hidden="true">
-          <HexBadge style={{ width: '100%', height: '100%' }}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" fill="var(--esp)" stroke="var(--gold)" strokeWidth="1.6" />
-              <path d="M12 22V12M12 12L21 7M12 12L3 7" stroke="var(--gold)" strokeWidth="1.6" />
-            </svg>
-          </HexBadge>
-          <span className={styles.cubeNub} />
-        </div>
-
-        <div className={styles.shipBar}>
-          <div
-            className={styles.shipFill}
-            style={{ width: `${Math.max(12, freePct)}%` }}
-          >
-            <span className={styles.shipTip} />
-          </div>
-          <span className={styles.shipText}>
-            {formatINR(subtotal)}{' '}
-            <span className={styles.shipTarget}>/ {formatINR(FREE_DELIVERY_THRESHOLD)}</span>
-          </span>
-        </div>
-
-        <span className={styles.shipLabel}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="1" y="3" width="15" height="13" rx="2" />
-            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-            <circle cx="5.5" cy="18.5" r="2.5" />
-            <circle cx="18.5" cy="18.5" r="2.5" />
-          </svg>
-          {subtotal >= FREE_DELIVERY_THRESHOLD ? 'You ship free!' : 'free shipping'}
-        </span>
-      </div>
-
       {/* Bottom Actions */}
       <div className={styles.mobileActions}>
         <button
@@ -806,7 +767,7 @@ export default function HeroStage({ onOpenCatalogue }) {
           onClick={onOpenCatalogue}
         >
           <span className={styles.explorePill}>
-            Explore All 12 ↓
+            Explore Catalogue →
           </span>
         </button>
 
