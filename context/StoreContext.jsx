@@ -36,11 +36,24 @@ const DEFAULT_ADDRESSES = [
   },
 ];
 
-const SAVED_CARDS = [
+const DEFAULT_CARDS = [
   { id: 'card-1', brand: 'Visa', last4: '4242', holder: 'UJJALDEEP', expiry: '08/28' },
   { id: 'card-2', brand: 'Mastercard', last4: '8821', holder: 'UJJALDEEP', expiry: '11/27' },
   { id: 'card-3', brand: 'RuPay', last4: '6034', holder: 'UJJALDEEP', expiry: '02/29' },
 ];
+
+const ORDERS_STORAGE_KEY = 'quickeee_orders_v1';
+
+function loadStoredOrders() {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(ORDERS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((o) => o?.orderId) : [];
+  } catch {
+    return [];
+  }
+}
 
 const StoreContext = createContext(null);
 
@@ -55,6 +68,8 @@ export function StoreProvider({ children }) {
   const [selectedAddressId, setSelectedAddressId] = useState(DEFAULT_ADDRESSES[0].id);
   const [lastPaymentMethod, setLastPaymentMethod] = useState('upi');
   const [lastUsedCardId, setLastUsedCardId] = useState(null);
+  const [savedCards, setSavedCards] = useState(DEFAULT_CARDS);
+  const [orders, setOrders] = useState([]);
   const [lastOrder, setLastOrder] = useState(null);
   const [preferredSize, setPreferredSize] = useState('UK 8');
 
@@ -74,7 +89,9 @@ export function StoreProvider({ children }) {
             if (typeof s.appliedCouponCode === 'string' || s.appliedCouponCode === null) {
               setAppliedCouponCode(s.appliedCouponCode);
             }
-            if (Array.isArray(s.customAddresses) && s.customAddresses.length > 0) {
+            if (Array.isArray(s.addresses)) {
+              setSavedAddresses(s.addresses);
+            } else if (Array.isArray(s.customAddresses) && s.customAddresses.length > 0) {
               setSavedAddresses([...s.customAddresses, ...DEFAULT_ADDRESSES]);
             }
             if (typeof s.selectedAddressId === 'string') {
@@ -86,6 +103,9 @@ export function StoreProvider({ children }) {
             if (typeof s.lastUsedCardId === 'string') {
               setLastUsedCardId(s.lastUsedCardId);
             }
+            if (Array.isArray(s.cards)) {
+              setSavedCards(s.cards);
+            }
             if (typeof s.preferredSize === 'string') {
               setPreferredSize(s.preferredSize);
             }
@@ -96,6 +116,12 @@ export function StoreProvider({ children }) {
       } finally {
         if (active) setHydrated(true);
       }
+    }
+
+    const storedOrders = loadStoredOrders();
+    if (storedOrders.length > 0) {
+      setOrders(storedOrders);
+      setLastOrder(storedOrders[0]);
     }
 
     // Ensure initial theme applies without transition flash
@@ -115,9 +141,6 @@ export function StoreProvider({ children }) {
   // Persist to signed HttpOnly cookie via /api/store
   useEffect(() => {
     if (!hydrated) return;
-    const customAddresses = savedAddresses.filter(
-      (a) => !DEFAULT_ADDRESSES.some((d) => d.id === a.id)
-    );
     const controller = new AbortController();
     const timer = setTimeout(() => {
       fetch('/api/store', {
@@ -129,7 +152,8 @@ export function StoreProvider({ children }) {
           wishlist,
           appliedCouponCode,
           selectedAddressId,
-          customAddresses,
+          addresses: savedAddresses,
+          cards: savedCards,
           lastPaymentMethod,
           lastUsedCardId,
           preferredSize,
@@ -148,10 +172,21 @@ export function StoreProvider({ children }) {
     appliedCouponCode,
     savedAddresses,
     selectedAddressId,
+    savedCards,
     lastPaymentMethod,
     lastUsedCardId,
     preferredSize,
   ]);
+
+  // Persist order history locally (mock data only)
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, [hydrated, orders]);
 
   const appliedCoupon = useMemo(() => {
     if (!appliedCouponCode) return null;
@@ -272,6 +307,45 @@ export function StoreProvider({ children }) {
     return newAddr;
   }, []);
 
+  const updateAddress = useCallback((id, patch) => {
+    setSavedAddresses((prev) =>
+      prev.map((addr) => (addr.id === id ? { ...addr, ...patch, id } : addr))
+    );
+  }, []);
+
+  const deleteAddress = useCallback(
+    (id) => {
+      const remaining = savedAddresses.filter((addr) => addr.id !== id);
+      setSavedAddresses(remaining);
+      setSelectedAddressId((current) =>
+        current === id ? remaining[0]?.id || '' : current
+      );
+    },
+    [savedAddresses]
+  );
+
+  const addCard = useCallback((card) => {
+    const newCard = { ...card, id: `card-${Date.now()}` };
+    setSavedCards((prev) => [...prev, newCard]);
+    return newCard;
+  }, []);
+
+  const updateCard = useCallback((id, patch) => {
+    setSavedCards((prev) =>
+      prev.map((card) => (card.id === id ? { ...card, ...patch, id } : card))
+    );
+  }, []);
+
+  const deleteCard = useCallback((id) => {
+    setSavedCards((prev) => prev.filter((card) => card.id !== id));
+    setLastUsedCardId((current) => (current === id ? null : current));
+  }, []);
+
+  const addOrder = useCallback((order) => {
+    setOrders((prev) => [order, ...prev.filter((o) => o.orderId !== order.orderId)].slice(0, 20));
+    setLastOrder(order);
+  }, []);
+
   const clearBagAfterOrder = useCallback(() => {
     setBag([]);
     setAppliedCouponCode(null);
@@ -293,11 +367,18 @@ export function StoreProvider({ children }) {
     selectedAddressId,
     setSelectedAddressId,
     addAddress,
+    updateAddress,
+    deleteAddress,
     lastPaymentMethod,
     setLastPaymentMethod,
-    savedCards: SAVED_CARDS,
+    savedCards,
+    addCard,
+    updateCard,
+    deleteCard,
     lastUsedCardId,
     setLastUsedCardId,
+    orders,
+    addOrder,
     lastOrder,
     setLastOrder,
     preferredSize,

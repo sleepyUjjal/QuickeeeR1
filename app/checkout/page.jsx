@@ -55,6 +55,7 @@ export default function CheckoutPage() {
     savedCards,
     lastUsedCardId,
     setLastUsedCardId,
+    addOrder,
     setLastOrder,
     clearBagAfterOrder,
   } = useStore();
@@ -310,7 +311,7 @@ export default function CheckoutPage() {
         return;
       }
 
-      setLastOrder(data);
+      addOrder(data);
       clearBagAfterOrder();
       router.push('/success');
     } catch {

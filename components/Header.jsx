@@ -55,6 +55,27 @@ export default function Header() {
             )}
           </Link>
           <Link
+            href="/profile"
+            className={`nav-link ${pathname === '/profile' ? 'is-active' : ''}`}
+            aria-label="Profile"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <span className="nav-profile-text">Profile</span>
+          </Link>
+          <Link
             href="/bag"
             className={`nav-bag-btn ${pathname === '/bag' ? 'is-active' : ''}`}
             aria-label={`Shopping bag with ${itemCount} items`}

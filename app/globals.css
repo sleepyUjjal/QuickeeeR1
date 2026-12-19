@@ -254,6 +254,9 @@ button, input, select {
     padding: 7px 9px;
     font-size: 13px;
   }
+  .nav-profile-text {
+    display: none;
+  }
 }
 
 .app-main {
