@@ -88,7 +88,10 @@
 .btnDangerLink {
   border: 0;
   background: transparent;
-  padding: 4px 8px;
+  padding: 6px 8px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
   color: var(--q-crimson);
   font-size: 13px;
   font-weight: 700;
@@ -166,6 +169,7 @@
 
 .chip {
   padding: 7px 14px;
+  min-height: 32px;
   border-radius: 999px;
   border: 1.5px solid color-mix(in srgb, var(--q-mist) 55%, transparent);
   background: #ffffff;
@@ -243,26 +247,39 @@
 
 .mediaDots {
   position: absolute;
-  bottom: 9px;
+  bottom: 2px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 6px;
+  gap: 2px;
   z-index: 2;
 }
 
 .mediaDot {
-  width: 7px;
-  height: 7px;
+  position: relative;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--q-slate) 26%, transparent);
+  background: transparent;
   cursor: pointer;
+}
+
+.mediaDot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--q-slate) 26%, transparent);
   transition: width 0.2s ease, background 0.2s ease;
 }
 
-.mediaDot[data-active="true"] {
+.mediaDot[data-active="true"]::after {
   width: 18px;
   background: var(--q-blue);
 }
@@ -362,7 +379,8 @@
 }
 
 .colourwayBtn {
-  padding: 4px 10px;
+  padding: 6px 10px;
+  min-height: 30px;
   border-radius: 999px;
   border: 1.5px solid color-mix(in srgb, var(--q-mist) 50%, transparent);
   background: #ffffff;
@@ -414,6 +432,7 @@
 
 .sizePillBtn {
   padding: 6px 0;
+  min-height: 32px;
   border-radius: 8px;
   border: 1.5px solid color-mix(in srgb, var(--q-mist) 50%, transparent);
   background: #ffffff;
@@ -469,10 +488,11 @@
 /* Toast */
 .toastBar {
   position: fixed;
-  bottom: 64px;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
+  max-width: calc(100vw - 28px);
   background: var(--q-slate);
   color: #ffffff;
   padding: 10px 18px;
@@ -510,7 +530,10 @@
   padding: 22px;
 }
 
-@media (max-width: 900px) {
+/* The bag is a single reading flow until there is enough room for a useful
+   summary column. This keeps the product card wide on tablet-sized desktop
+   viewports, matching the checkout-first layout. */
+@media (max-width: 1100px) {
   .twoCol {
     grid-template-columns: 1fr;
   }
@@ -544,12 +567,14 @@
 }
 
 .bagThumb {
+  position: relative;
   height: 100px;
   border-radius: 14px;
   background: #f4f5f8;
   display: grid;
   place-items: center;
   padding: 10px;
+  overflow: hidden;
 }
 
 .bagThumbShoe {
@@ -623,6 +648,7 @@
 }
 
 .deliveryBanner {
+  width: 100%;
   padding: 14px 18px;
   margin-bottom: 16px;
   display: flex;
@@ -690,6 +716,23 @@
   .bagThumb {
     height: 140px;
   }
+
+  .bagItemTop {
+    gap: 8px;
+  }
+
+  .bagItemTop > div:last-child {
+    flex: 0 0 auto;
+  }
+
+  .bagItemBottom {
+    align-items: stretch;
+  }
+
+  .bagItemBottom > div:last-child {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 /* Coupons Screen Styles */
@@ -735,7 +778,7 @@
 
 .couponGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -752,6 +795,7 @@
 
 .couponTop {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -1252,7 +1296,7 @@
 .orderMetaGrid span, .failureDetails span, .deliveryBanner span { display: block; margin-bottom: 5px; color: color-mix(in srgb, var(--q-slate) 60%, transparent); font-size: 11px; font-weight: 700; }
 .orderMetaGrid strong, .failureDetails strong, .deliveryBanner strong { color: var(--q-slate); font-size: 13px; }
 
-.deliveryBanner { display: flex; align-items: center; gap: 11px; max-width: 340px; margin: 16px auto 0; padding: 13px 16px; border: 1px solid color-mix(in srgb, var(--q-blue) 20%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--q-blue) 6%, #fff); text-align: left; }
+.resultCard .deliveryBanner { display: flex; align-items: center; gap: 11px; max-width: 340px; margin: 16px auto 0; padding: 13px 16px; border: 1px solid color-mix(in srgb, var(--q-blue) 20%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--q-blue) 6%, #fff); text-align: left; }
 .deliveryBanner span { margin: 0; }
 .deliveryBanner strong { font-size: 14px; }
 .deliveryDot { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%; background: var(--q-blue); box-shadow: 0 0 0 5px color-mix(in srgb, var(--q-blue) 14%, transparent); }
@@ -1505,6 +1549,7 @@
 .profileActionBtn,
 .actionBtnPrimary {
   padding: 7px 12px;
+  min-height: 32px;
   border-radius: 9px;
   border: 1.5px solid color-mix(in srgb, var(--q-mist) 55%, transparent);
   background: #ffffff;
@@ -1668,5 +1713,28 @@
   }
   .orderHistoryTop > div:last-child {
     text-align: left !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .mobilePayBar {
+    gap: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .mobilePayBar .btnPrimary {
+    padding: 11px 14px;
+    font-size: 14px;
+  }
+
+  .mobilePayInfo strong {
+    font-size: 16px;
+  }
+
+  .mobileSummarySheet {
+    left: 8px;
+    right: 8px;
+    padding: 14px;
   }
 }

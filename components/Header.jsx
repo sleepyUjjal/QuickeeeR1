@@ -34,18 +34,21 @@ export default function Header() {
           <Link
             href="/"
             className={`nav-link ${pathname === '/' ? 'is-active' : ''}`}
+            aria-current={pathname === '/' ? 'page' : undefined}
           >
             Shop
           </Link>
           <Link
             href="/coupons"
             className={`nav-link ${pathname === '/coupons' ? 'is-active' : ''}`}
+            aria-current={pathname === '/coupons' ? 'page' : undefined}
           >
             Coupons
           </Link>
           <Link
             href="/catalogue"
             className={`nav-link nav-hide-sm ${pathname === '/catalogue' ? 'is-active' : ''}`}
+            aria-current={pathname === '/catalogue' ? 'page' : undefined}
           >
             Catalogue
             {wishCount > 0 && (
@@ -58,6 +61,7 @@ export default function Header() {
             href="/profile"
             className={`nav-link ${pathname === '/profile' ? 'is-active' : ''}`}
             aria-label="Profile"
+            aria-current={pathname === '/profile' ? 'page' : undefined}
           >
             <svg
               width="16"
@@ -79,6 +83,7 @@ export default function Header() {
             href="/bag"
             className={`nav-bag-btn ${pathname === '/bag' ? 'is-active' : ''}`}
             aria-label={`Shopping bag with ${itemCount} items`}
+            aria-current={pathname === '/bag' ? 'page' : undefined}
           >
             <svg
               width="18"

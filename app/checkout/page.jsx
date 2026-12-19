@@ -127,6 +127,33 @@ export default function CheckoutPage() {
     }
   }, [hydrated, lastPaymentMethod, lastUsedCardId]);
 
+  // Close the mobile summary sheet with Escape
+  useEffect(() => {
+    if (!mobileSummaryOpen) return;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMobileSummaryOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileSummaryOpen]);
+
+  const handlePayTabKeyDown = (event, currentId) => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+    const ids = ['upi', 'card', 'netbanking', ...(codAllowed ? ['cod'] : [])];
+    const currentIndex = ids.indexOf(currentId);
+    if (currentIndex < 0) return;
+    event.preventDefault();
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % ids.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + ids.length) % ids.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else nextIndex = ids.length - 1;
+    const nextId = ids[nextIndex];
+    setPayMethod(nextId);
+    const nextTab = document.getElementById(`tab-${nextId}`);
+    if (nextTab) nextTab.focus();
+  };
+
   const cardBrand = detectCardBrand(cardNumber);
 
   const selectedAddress = useMemo(
@@ -571,9 +598,11 @@ export default function CheckoutPage() {
                   role="tab"
                   aria-selected={payMethod === tab.id}
                   aria-controls="payment-panel"
+                  tabIndex={payMethod === tab.id ? 0 : -1}
                   className={styles.payTab}
                   data-active={payMethod === tab.id}
                   disabled={tab.disabled}
+                  onKeyDown={(e) => handlePayTabKeyDown(e, tab.id)}
                   onClick={() => {
                     setPayMethod(tab.id);
                     focusActivePanel();
@@ -829,6 +858,10 @@ export default function CheckoutPage() {
                 </p>
               )}
             </div>
+
+            <span className="sr-only" role="status" aria-live="polite">
+              {submitting ? 'Processing payment, please wait.' : submitError || ''}
+            </span>
           </form>
         </div>
 

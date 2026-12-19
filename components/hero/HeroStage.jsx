@@ -771,7 +771,9 @@ export default function HeroStage({ onOpenCatalogue }) {
             Explore Catalogue →
           </span>
         </button>
+      </div>
 
+      <div className={styles.mobileTopActions}>
         <button
           type="button"
           className={`${styles.actionBtn} ${styles.actWishlist} ${styles.bc} ${styles.fadeTarget} px`}
@@ -802,7 +804,7 @@ export default function HeroStage({ onOpenCatalogue }) {
           <span>
             {bagAddedToast
               ? `Added (${preferredSize}) ✓`
-              : `Add to bag · ${formatINR(currentProduct.price)}`}
+              : `Add to bag`}
           </span>
         </button>
       </div>

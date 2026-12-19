@@ -832,6 +832,21 @@ export default function ProfilePage() {
   const { hydrated, orders, savedAddresses, savedCards } = useStore();
   const [activeTab, setActiveTab] = useState('orders');
 
+  const handleTabKeyDown = (event, index) => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    let nextIndex = index;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % TABS.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + TABS.length) % TABS.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else nextIndex = TABS.length - 1;
+    const nextTab = TABS[nextIndex];
+    setActiveTab(nextTab.id);
+    requestAnimationFrame(() => {
+      document.getElementById(`profile-tab-${nextTab.id}`)?.focus();
+    });
+  };
+
   return (
     <div className={styles.pageWrap}>
       <div className={styles.sectionHeader}>
@@ -871,7 +886,7 @@ export default function ProfilePage() {
       </div>
 
       <div className={styles.profileTabs} role="tablist" aria-label="Profile sections">
-        {TABS.map((tab) => (
+        {TABS.map((tab, index) => (
           <button
             key={tab.id}
             id={`profile-tab-${tab.id}`}
@@ -879,8 +894,10 @@ export default function ProfilePage() {
             role="tab"
             aria-selected={activeTab === tab.id}
             aria-controls={`profile-panel-${tab.id}`}
+            tabIndex={activeTab === tab.id ? 0 : -1}
             className={styles.profileTab}
             data-active={activeTab === tab.id}
+            onKeyDown={(event) => handleTabKeyDown(event, index)}
             onClick={() => setActiveTab(tab.id)}
           >
             {tab.label}
